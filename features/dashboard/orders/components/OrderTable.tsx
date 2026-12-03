@@ -1,0 +1,186 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
+import EmptyState from "@/components/shared/EmptyState";
+import { OrderRowActions } from "./OrderRowActions";
+import { ApiOrder } from "../types/order.types";
+import { cn } from "@/lib/utils";
+import { ShoppingBag, Clock, CheckCircle2, Truck, XCircle, AlertCircle } from "lucide-react";
+
+export interface OrderTableProps {
+  data: ApiOrder[];
+  serverPagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    onPageChange: (page: number) => void;
+    pageSizeOptions?: number[];
+    onPageSizeChange?: (pageSize: number) => void;
+  };
+  pageSize?: number;
+}
+
+const statusBadgeConfig: Record<string, { label: string; bg: string; text: string; icon: any }> = {
+  pending: { label: "Pending", bg: "bg-amber-50 border-amber-200", text: "text-amber-700", icon: Clock },
+  accepted: { label: "Accepted", bg: "bg-sky-50 border-sky-200", text: "text-sky-700", icon: CheckCircle2 },
+  preparing: { label: "In Kitchen", bg: "bg-purple-50 border-purple-200", text: "text-purple-700", icon: Clock },
+  on_the_way: { label: "On The Way", bg: "bg-indigo-50 border-indigo-200", text: "text-indigo-700", icon: Truck },
+  delivered: { label: "Delivered", bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", icon: CheckCircle2 },
+  rejected: { label: "Rejected", bg: "bg-rose-50 border-rose-200", text: "text-rose-700", icon: XCircle },
+  cancelled: { label: "Cancelled", bg: "bg-zinc-100 border-zinc-200", text: "text-zinc-600", icon: AlertCircle },
+};
+
+function formatDate(dateStr?: string) {
+  if (!dateStr) return "Just now";
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "Today";
+  }
+}
+
+export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps) {
+  const columns = React.useMemo<UniTableColumn<ApiOrder>[]>(
+    () => [
+      {
+        id: "order_number",
+        header: "ORDER #",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => (
+          <Link
+            href={`/orders/${order._id}`}
+            className="flex items-center gap-2 group cursor-pointer"
+          >
+            <div className="size-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center">
+              #{order.orderNumber || order._id.slice(-4)}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-semibold text-zinc-900 group-hover:text-brand-orange transition-colors">
+                Order #{order.orderNumber || order._id.slice(-4)}
+              </span>
+              <span className="text-[11px] text-zinc-400">{formatDate(order.createdAt)}</span>
+            </div>
+          </Link>
+        ),
+      },
+      {
+        id: "customer",
+        header: "CUSTOMER",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => (
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-zinc-800 leading-tight">
+              {order.customer?.name || "Customer"}
+            </span>
+            <span className="text-xs text-zinc-400 mt-0.5">
+              {order.customer?.phone || "—"}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "items",
+        header: "ITEMS",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => (
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-zinc-700">
+              {order.cartItems?.length || 0} items
+            </span>
+            <span className="text-xs text-zinc-400 line-clamp-1 max-w-[160px]">
+              {order.cartItems?.map((it) => `${it.quantity}x ${it.title || it.name || "Dish"}`).join(", ")}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "total",
+        header: "TOTAL",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => (
+          <div className="flex flex-col">
+            <span className="text-sm font-bold text-zinc-900">
+              {order.totalOrderPrice} EGP
+            </span>
+            <span className="text-[11px] text-zinc-400 uppercase">
+              {order.paymentMethodType} &bull; {order.isPaid ? "Paid" : "Unpaid"}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "zone",
+        header: "ZONE / ADDRESS",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => (
+          <div className="flex flex-col">
+            <span className="text-sm text-zinc-700 font-medium">
+              {order.deliveryZone?.name || order.shippingAddress?.city || "Madinaty"}
+            </span>
+            <span className="text-xs text-zinc-400 line-clamp-1 max-w-[140px]">
+              {order.shippingAddress?.details || "Direct Delivery"}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "STATUS",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, order) => {
+          const config = statusBadgeConfig[order.status] || {
+            label: order.status,
+            bg: "bg-zinc-50 border-zinc-200",
+            text: "text-zinc-600",
+            icon: Clock,
+          };
+          const Icon = config.icon;
+
+          return (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border",
+                config.bg,
+                config.text
+              )}
+            >
+              <Icon className="size-3" />
+              {config.label}
+            </span>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "",
+        className: "w-44 text-right",
+        cell: (_, order) => <OrderRowActions order={order} />,
+      },
+    ],
+    []
+  );
+
+  return (
+    <div className="w-full">
+      <UniTable
+        data={data}
+        columns={columns}
+        enablePagination={false}
+        serverPagination={serverPagination}
+        pageSize={pageSize}
+        itemLabel="orders"
+        emptyMessage={
+          <EmptyState
+            icon={ShoppingBag}
+            title="No orders found"
+            description="No customer orders matching the current filter."
+          />
+        }
+        className="rounded-2xl border-zinc-200/80 shadow-2xs"
+      />
+    </div>
+  );
+}
