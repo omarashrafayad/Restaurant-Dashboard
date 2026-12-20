@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +14,13 @@ import {
 } from "../hooks/useNotifications";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { pickLocalized } from "@/i18n/config";
 
 export default function NotificationsPage() {
+  const locale = useLocale();
+  const t = useTranslations("notifications");
+  const tCommon = useTranslations("common");
+
   const user = useAuthStore((s) => s.user);
   const canBroadcast = user?.role === "admin" || user?.role === "manager";
   const [showBroadcastModal, setShowBroadcastModal] = React.useState(false);
@@ -53,12 +59,8 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title={canBroadcast ? "Notifications & Broadcast" : "Notifications"}
-        description={
-          canBroadcast
-            ? "Send push announcements to customer mobile devices and monitor order alerts."
-            : "Stay updated with order alerts and announcements."
-        }
+        title={canBroadcast ? t("titleAdmin") : t("titleDelivery")}
+        description={canBroadcast ? t("descAdmin") : t("descDelivery")}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -69,7 +71,7 @@ export default function NotificationsPage() {
               className="rounded-xl h-10 px-3 text-xs gap-1.5 cursor-pointer"
             >
               <CheckCheck className="size-4" />
-              Mark All Read
+              {t("markAllRead")}
             </Button>
             {canBroadcast && (
               <Button
@@ -77,7 +79,7 @@ export default function NotificationsPage() {
                 className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
               >
                 <Megaphone className="size-4" />
-                Broadcast to Customers
+                {t("broadcastBtn")}
               </Button>
             )}
           </div>
@@ -88,21 +90,30 @@ export default function NotificationsPage() {
         <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
           <h3 className="text-base font-bold text-zinc-900 flex items-center gap-2">
             <Bell className="size-4 text-brand-orange" />
-            Recent Notifications
+            {t("recentTitle")}
           </h3>
 
           {isLoading ? (
-            <LoadingSpinner title="Loading notifications..." />
+            <LoadingSpinner title={t("loading")} />
           ) : notifications.length === 0 ? (
             <div className="py-12 text-center text-xs text-zinc-400">
-              No recent notifications in inbox.
+              {t("empty")}
             </div>
           ) : (
             <div className="divide-y divide-zinc-100">
               {notifications.map((n) => {
                 const isRead = n.isRead ?? n.read ?? false;
-                const displayTitle = n.titleEn || n.title || n.titleAr || "Notification";
-                const displayBody = n.bodyEn || n.body || n.bodyAr || "";
+                const displayTitle = pickLocalized(
+                  locale,
+                  n.titleEn || n.title,
+                  n.titleAr,
+                  t("titleDelivery")
+                );
+                const displayBody = pickLocalized(
+                  locale,
+                  n.bodyEn || n.body,
+                  n.bodyAr
+                );
                 return (
                   <div
                     key={n._id}
@@ -115,16 +126,17 @@ export default function NotificationsPage() {
                       <span className="font-semibold text-sm text-zinc-900 block">
                         {displayTitle}
                       </span>
-                      {n.titleAr && n.titleEn && (
-                        <span className="text-xs text-zinc-500 block">{n.titleAr}</span>
-                      )}
                       <p className="text-xs text-zinc-500 mt-0.5">{displayBody}</p>
                       <span className="text-[11px] text-zinc-400 mt-1 block">
-                        {n.createdAt ? new Date(n.createdAt).toLocaleString() : "Just now"}
+                        {n.createdAt
+                          ? new Date(n.createdAt).toLocaleString(
+                              locale === "ar" ? "ar-EG" : undefined
+                            )
+                          : tCommon("justNow")}
                       </span>
                     </div>
                     {isRead ? (
-                      <span className="text-[11px] text-zinc-400">Read</span>
+                      <span className="text-[11px] text-zinc-400">{t("read")}</span>
                     ) : (
                       <span className="size-2 rounded-full bg-brand-orange mt-1.5" />
                     )}
@@ -142,7 +154,7 @@ export default function NotificationsPage() {
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <Megaphone className="size-4 text-amber-500" />
-                  Broadcast Push Announcement
+                  {t("modal.title")}
                 </h3>
                 <button
                   type="button"
@@ -152,16 +164,14 @@ export default function NotificationsPage() {
                   <X className="size-4" />
                 </button>
               </div>
-              <p className="text-xs text-zinc-500">
-                This sends an instant push notification and inbox message to every customer device.
-              </p>
+              <p className="text-xs text-zinc-500">{t("modal.description")}</p>
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Title (English) *
+                    {t("modal.titleEn")}
                   </label>
                   <Input
-                    placeholder="e.g., Weekend Special: 20% Off All Combos!"
+                    placeholder={t("modal.titleEnPlaceholder")}
                     value={titleEn}
                     onChange={(e) => setTitleEn(e.target.value)}
                     className="h-10 rounded-xl"
@@ -169,10 +179,10 @@ export default function NotificationsPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Title (Arabic)
+                    {t("modal.titleAr")}
                   </label>
                   <Input
-                    placeholder="مثال: عرض نهاية الأسبوع: خصم 20%!"
+                    placeholder={t("modal.titleArPlaceholder")}
                     value={titleAr}
                     onChange={(e) => setTitleAr(e.target.value)}
                     className="h-10 rounded-xl"
@@ -180,11 +190,11 @@ export default function NotificationsPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Message Body (English) *
+                    {t("modal.bodyEn")}
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="e.g., Order now from Take Five and get fast delivery."
+                    placeholder={t("modal.bodyEnPlaceholder")}
                     value={bodyEn}
                     onChange={(e) => setBodyEn(e.target.value)}
                     className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none"
@@ -192,11 +202,11 @@ export default function NotificationsPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Message Body (Arabic)
+                    {t("modal.bodyAr")}
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="مثال: اطلب الآن من تيك فايف واستمتع بتوصيل سريع."
+                    placeholder={t("modal.bodyArPlaceholder")}
                     value={bodyAr}
                     onChange={(e) => setBodyAr(e.target.value)}
                     className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none"
@@ -210,7 +220,7 @@ export default function NotificationsPage() {
                   onClick={() => setShowBroadcastModal(false)}
                   className="rounded-xl"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -219,7 +229,9 @@ export default function NotificationsPage() {
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl gap-1.5"
                 >
                   <Send className="size-3.5" />
-                  {broadcastMutation.isPending ? "Sending..." : "Send Broadcast"}
+                  {broadcastMutation.isPending
+                    ? t("modal.sending")
+                    : t("modal.sendBroadcast")}
                 </Button>
               </div>
             </div>

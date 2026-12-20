@@ -1,6 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { useTranslations } from "next-intl"
 import {
     Pagination as UiPagination,
     PaginationContent,
@@ -32,6 +33,7 @@ export function Pagination({
     pageSizeOptions,
     onPageSizeChange,
 }: PaginationProps) {
+    const t = useTranslations("common")
     const effectiveTotalPages = Math.max(1, totalPages)
     const getPageNumbers = () => {
         const pages: (number | string)[] = []
@@ -87,12 +89,17 @@ export function Pagination({
             {/* Page Info & Size Selector */}
             <div className="flex items-center gap-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
                 <span>
-                    Showing {startItem}-{endItem} from {totalItems} {itemLabel}
+                    {t("showingRange", {
+                        start: startItem,
+                        end: endItem,
+                        total: totalItems,
+                        label: itemLabel,
+                    })}
                 </span>
 
                 {pageSizeOptions && onPageSizeChange && (
-                    <div className="flex items-center gap-1.5 ml-2 text-xs">
-                        <span className="text-zinc-400">Per page:</span>
+                    <div className="flex items-center gap-1.5 ms-2 text-xs">
+                        <span className="text-zinc-400">{t("perPage")}</span>
                         <select
                             value={pageSize}
                             onChange={(e) => onPageSizeChange(Number(e.target.value))}

@@ -1,13 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useReportsSummary, useDailyReport, useRangeReport } from "../hooks/useReports";
 import { DollarSign, ShoppingBag, TrendingUp, Award, Clock, MapPin } from "lucide-react";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { pickLocalized } from "@/i18n/config";
 
 export default function ReportsPage() {
+  const locale = useLocale();
+  const t = useTranslations("reports");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const [selectedDate, setSelectedDate] = React.useState(
     new Date().toISOString().split("T")[0]
   );
@@ -26,23 +33,23 @@ export default function ReportsPage() {
 
   const statusBreakdown = dailyReport
     ? [
-        { label: "Pending", count: dailyReport.pendingOrders },
-        { label: "Active (In Progress)", count: dailyReport.activeOrders },
-        { label: "Delivered", count: dailyReport.deliveredOrders },
-        { label: "Valid Sales Orders", count: dailyReport.salesOrders },
-        { label: "Rejected", count: dailyReport.rejectedOrders },
-        { label: "Cancelled", count: dailyReport.cancelledOrders },
+        { label: t("statusLabels.pending"), count: dailyReport.pendingOrders },
+        { label: t("statusLabels.active"), count: dailyReport.activeOrders },
+        { label: t("statusLabels.delivered"), count: dailyReport.deliveredOrders },
+        { label: t("statusLabels.sales"), count: dailyReport.salesOrders },
+        { label: t("statusLabels.rejected"), count: dailyReport.rejectedOrders },
+        { label: t("statusLabels.cancelled"), count: dailyReport.cancelledOrders },
       ]
     : [];
 
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Sales & Operations Analytics"
-        description="Comprehensive daily sales breakdown, top-selling dishes, delivery zones, and revenue metrics."
+        title={t("title")}
+        description={t("description")}
         actions={
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-500">Report Date:</span>
+            <span className="text-xs font-semibold text-zinc-500">{t("reportDate")}</span>
             <Input
               type="date"
               value={selectedDate}
@@ -55,7 +62,7 @@ export default function ReportsPage() {
 
       <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
         {isSummaryLoading && isDailyLoading ? (
-          <LoadingSpinner title="Loading analytics..." />
+          <LoadingSpinner title={t("loading")} />
         ) : (
           <>
             {/* KPI Cards */}
@@ -63,10 +70,10 @@ export default function ReportsPage() {
               <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                   <span className="text-2xl font-bold text-zinc-900">
-                    {grossSales.toLocaleString()} EGP
+                    {grossSales.toLocaleString()} {currency}
                   </span>
                   <span className="text-xs text-zinc-500 block">
-                    Gross Sales on {selectedDate}
+                    {t("grossSalesOn", { date: selectedDate })}
                   </span>
                 </div>
                 <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -78,7 +85,9 @@ export default function ReportsPage() {
                 <div>
                   <span className="text-2xl font-bold text-zinc-900">{ordersCount}</span>
                   <span className="text-xs text-zinc-500 block">
-                    Total Orders ({dailyReport?.collectedCash?.toLocaleString() ?? 0} EGP paid)
+                    {t("totalOrdersPaid", {
+                      paid: dailyReport?.collectedCash?.toLocaleString() ?? 0,
+                    })}
                   </span>
                 </div>
                 <div className="size-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -89,9 +98,9 @@ export default function ReportsPage() {
               <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                   <span className="text-2xl font-bold text-zinc-900">
-                    {avgOrderValue.toFixed(0)} EGP
+                    {avgOrderValue.toFixed(0)} {currency}
                   </span>
-                  <span className="text-xs text-zinc-500 block">Average Order Value</span>
+                  <span className="text-xs text-zinc-500 block">{t("avgOrderValue")}</span>
                 </div>
                 <div className="size-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                   <TrendingUp className="size-5" />
@@ -101,10 +110,10 @@ export default function ReportsPage() {
               <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                   <span className="text-2xl font-bold text-zinc-900">
-                    {lifetimeSales.toLocaleString()} EGP
+                    {lifetimeSales.toLocaleString()} {currency}
                   </span>
                   <span className="text-xs text-zinc-500 block">
-                    Lifetime Revenue ({lifetime?.ordersCount ?? 0} orders)
+                    {t("lifetimeRevenue", { count: lifetime?.ordersCount ?? 0 })}
                   </span>
                 </div>
                 <div className="size-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
@@ -119,7 +128,7 @@ export default function ReportsPage() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <Award className="size-4 text-amber-500" />
-                  Top Selling Dishes
+                  {t("topSellingDishes")}
                 </h3>
 
                 {dailyReport?.topItems && dailyReport.topItems.length > 0 ? (
@@ -130,25 +139,27 @@ export default function ReportsPage() {
                           <span className="font-bold text-zinc-400 w-4">#{idx + 1}</span>
                           <div>
                             <span className="font-semibold text-zinc-800 block">
-                              {item.title}
+                              {pickLocalized(locale, item.title, item.titleAr)}
                             </span>
-                            {item.titleAr && (
+                            {locale === "en" && item.titleAr && (
                               <span className="text-[11px] text-zinc-400">{item.titleAr}</span>
                             )}
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <span className="font-bold text-zinc-900">
-                            {item.revenue.toLocaleString()} EGP
+                            {item.revenue.toLocaleString()} {currency}
                           </span>
-                          <span className="text-zinc-400 block">{item.quantity} sold</span>
+                          <span className="text-zinc-400 block">
+                            {t("soldCount", { count: item.quantity })}
+                          </span>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="py-8 text-center text-xs text-zinc-400">
-                    No item sales recorded for {selectedDate}.
+                    {t("noItemSales", { date: selectedDate })}
                   </div>
                 )}
               </div>
@@ -157,7 +168,7 @@ export default function ReportsPage() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <Clock className="size-4 text-purple-500" />
-                  Order Status Distribution
+                  {t("statusDistribution")}
                 </h3>
 
                 {statusBreakdown.length > 0 ? (
@@ -176,7 +187,7 @@ export default function ReportsPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center text-xs text-zinc-400">
-                    No orders recorded for this date.
+                    {t("noOrdersForDate")}
                   </div>
                 )}
               </div>
@@ -187,19 +198,22 @@ export default function ReportsPage() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <MapPin className="size-4 text-sky-500" />
-                  Sales by Delivery Zone ({selectedDate})
+                  {t("salesByZone", { date: selectedDate })}
                 </h3>
                 {dailyReport?.byZone && dailyReport.byZone.length > 0 ? (
                   <div className="divide-y divide-zinc-100">
                     {dailyReport.byZone.map((z, idx) => (
                       <div key={idx} className="py-3 flex items-center justify-between text-xs">
                         <span className="font-semibold text-zinc-800">{z.zone}</span>
-                        <div className="text-right">
+                        <div className="text-end">
                           <span className="font-bold text-zinc-900">
-                            {z.revenue.toLocaleString()} EGP
+                            {z.revenue.toLocaleString()} {currency}
                           </span>
                           <span className="text-zinc-400 block">
-                            {z.orders} orders • {z.deliveryFees.toLocaleString()} EGP fees
+                            {t("zoneOrdersFees", {
+                              orders: z.orders,
+                              fees: z.deliveryFees.toLocaleString(),
+                            })}
                           </span>
                         </div>
                       </div>
@@ -207,7 +221,7 @@ export default function ReportsPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center text-xs text-zinc-400">
-                    No zone breakdown for {selectedDate}.
+                    {t("noZoneBreakdown", { date: selectedDate })}
                   </div>
                 )}
               </div>
@@ -215,7 +229,7 @@ export default function ReportsPage() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <TrendingUp className="size-4 text-emerald-500" />
-                  Last 7 Days Summary
+                  {t("last7Days")}
                 </h3>
                 {rangeReport?.days && rangeReport.days.length > 0 ? (
                   <div className="divide-y divide-zinc-100">
@@ -223,9 +237,11 @@ export default function ReportsPage() {
                       <div key={day.date} className="py-2.5 flex items-center justify-between text-xs">
                         <span className="font-semibold text-zinc-700">{day.date}</span>
                         <div className="flex items-center gap-4">
-                          <span className="text-zinc-500">{day.orders} orders</span>
-                          <span className="font-bold text-zinc-900 w-24 text-right">
-                            {day.revenue.toLocaleString()} EGP
+                          <span className="text-zinc-500">
+                            {t("ordersCount", { count: day.orders })}
+                          </span>
+                          <span className="font-bold text-zinc-900 w-24 text-end">
+                            {day.revenue.toLocaleString()} {currency}
                           </span>
                         </div>
                       </div>
@@ -233,7 +249,7 @@ export default function ReportsPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center text-xs text-zinc-400">
-                    No range data available.
+                    {t("noRangeData")}
                   </div>
                 )}
               </div>

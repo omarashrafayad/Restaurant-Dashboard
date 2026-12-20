@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,9 +19,15 @@ import {
 import { ApiAddon } from "../api/addonApi";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 
 export default function AddonListPage() {
+  const locale = useLocale();
+  const t = useTranslations("addons");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === "admin";
 
@@ -94,31 +101,39 @@ export default function AddonListPage() {
   const columns: UniTableColumn<ApiAddon>[] = [
     {
       id: "name",
-      header: "ADDON / EXTRA",
+      header: t("table.name"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
-      cell: (_, a) => (
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center shrink-0">
-            <PlusCircle className="size-4" />
+      cell: (_, a) => {
+        const primary = pickLocalized(locale, a.nameEn, a.nameAr);
+        const secondary = locale === "ar" ? a.nameEn : a.nameAr;
+        return (
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center shrink-0">
+              <PlusCircle className="size-4" />
+            </div>
+            <div>
+              <span className="font-bold text-sm text-zinc-900 block">{primary}</span>
+              {secondary && secondary !== primary && (
+                <span className="text-xs text-zinc-400">{secondary}</span>
+              )}
+            </div>
           </div>
-          <div>
-            <span className="font-bold text-sm text-zinc-900 block">{a.nameEn}</span>
-            {a.nameAr && <span className="text-xs text-zinc-400">{a.nameAr}</span>}
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       id: "price",
-      header: "EXTRA PRICE",
+      header: t("table.price"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, a) => (
-        <span className="text-sm font-bold text-zinc-900">+{a.price} EGP</span>
+        <span className="text-sm font-bold text-zinc-900">
+          +{a.price} {currency}
+        </span>
       ),
     },
     {
       id: "status",
-      header: "AVAILABILITY",
+      header: t("table.availability"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, a) => {
         const available = a.isAvailable !== false;
@@ -137,7 +152,7 @@ export default function AddonListPage() {
                 available ? "bg-emerald-500" : "bg-zinc-400"
               )}
             />
-            {available ? "Available" : "Unavailable"}
+            {available ? tCommon("available") : tCommon("unavailable")}
           </span>
         );
       },
@@ -145,9 +160,10 @@ export default function AddonListPage() {
     {
       id: "actions",
       header: "",
-      className: "w-32 text-right",
+      className: "w-32 text-end",
       cell: (_, a) => {
         const available = a.isAvailable !== false;
+        const displayName = pickLocalized(locale, a.nameEn, a.nameAr);
         return (
           <div className="flex items-center gap-1 justify-end">
             <Button
@@ -165,7 +181,7 @@ export default function AddonListPage() {
                   ? "text-emerald-600 hover:bg-emerald-50"
                   : "text-zinc-400 hover:bg-zinc-100"
               )}
-              title={available ? "Mark Unavailable" : "Mark Available"}
+              title={available ? t("table.markUnavailable") : t("table.markAvailable")}
             >
               <Power className="size-4" />
             </Button>
@@ -174,7 +190,7 @@ export default function AddonListPage() {
               size="icon"
               onClick={() => handleOpenEdit(a)}
               className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 cursor-pointer"
-              title="Edit Addon"
+              title={t("table.editAddon")}
             >
               <Pencil className="size-4" />
             </Button>
@@ -183,13 +199,13 @@ export default function AddonListPage() {
                 variant="ghost"
                 size="icon"
                 onClick={() => {
-                  if (confirm(`Delete addon "${a.nameEn}"?`)) {
+                  if (confirm(t("table.deleteConfirm", { name: displayName }))) {
                     deleteMutation.mutate(a._id);
                   }
                 }}
                 disabled={deleteMutation.isPending}
                 className="size-8 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
-                title="Delete Addon"
+                title={t("table.deleteAddon")}
               >
                 <Trash2 className="size-4" />
               </Button>
@@ -205,15 +221,15 @@ export default function AddonListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Addons & Extras"
-        description="Manage optional extras (fries, sauces, cheese, drinks, combo upgrades) that can be linked to menu items."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button
             onClick={handleOpenAdd}
             className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="size-4 stroke-[2.5]" />
-            New Addon
+            {t("newAddon")}
           </Button>
         }
       />
@@ -222,15 +238,15 @@ export default function AddonListPage() {
         {/* Filters */}
         <div className="p-4 bg-white rounded-2xl border border-zinc-200/80 shadow-2xs flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
             <Input
-              placeholder="Search addons by English or Arabic name..."
+              placeholder={t("searchPlaceholder")}
               value={keyword}
               onChange={(e) => {
                 setKeyword(e.target.value);
                 setPage(1);
               }}
-              className="pl-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
+              className="ps-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
             />
           </div>
 
@@ -242,9 +258,9 @@ export default function AddonListPage() {
             }}
             className="h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none cursor-pointer min-w-[140px]"
           >
-            <option value="all">All Status</option>
-            <option value="true">Available</option>
-            <option value="false">Unavailable</option>
+            <option value="all">{t("allStatus")}</option>
+            <option value="true">{tCommon("available")}</option>
+            <option value="false">{tCommon("unavailable")}</option>
           </select>
 
           {(keyword || availableFilter !== "all") && (
@@ -255,18 +271,18 @@ export default function AddonListPage() {
                 setAvailableFilter("all");
                 setPage(1);
               }}
-              className="h-10 px-3 text-xs text-zinc-500 hover:text-zinc-900 rounded-xl cursor-pointer"
+              className="h-10 px-3 text-xs text-zinc-500 hover:text-zinc-900 rounded-xl cursor-pointer gap-1.5"
             >
-              <RotateCcw className="size-3.5 mr-1.5" />
-              Reset
+              <RotateCcw className="size-3.5" />
+              {tCommon("reset")}
             </Button>
           )}
         </div>
 
         {isLoading ? (
-          <LoadingSpinner title="Loading addons..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
-          <GlobalError message="Failed to load addons" />
+          <GlobalError message={t("failed")} />
         ) : (
           <UniTable
             data={addons}
@@ -279,12 +295,12 @@ export default function AddonListPage() {
               totalItems: totalCount,
               onPageChange: (newPage) => setPage(newPage),
             }}
-            itemLabel="addons"
+            itemLabel={t("itemLabel")}
             emptyMessage={
               <EmptyState
                 icon={PlusCircle}
-                title="No addons yet"
-                description="Add extras like French Fries, Extra Cheese, or Coleslaw to attach to products."
+                title={t("table.emptyTitle")}
+                description={t("table.emptyDescription")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -296,7 +312,11 @@ export default function AddonListPage() {
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                 <h3 className="font-bold text-base text-zinc-900">
-                  {editingAddon ? `Edit Addon: ${editingAddon.nameEn}` : "Create New Addon"}
+                  {editingAddon
+                    ? t("modal.editTitle", {
+                        name: pickLocalized(locale, editingAddon.nameEn, editingAddon.nameAr),
+                      })
+                    : t("modal.createTitle")}
                 </h3>
                 <button
                   type="button"
@@ -310,10 +330,10 @@ export default function AddonListPage() {
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Addon Name (English) *
+                    {t("modal.nameEn")}
                   </label>
                   <Input
-                    placeholder="e.g., French Fries, Extra Cheddar"
+                    placeholder={t("modal.nameEnPlaceholder")}
                     value={nameEn}
                     onChange={(e) => setNameEn(e.target.value)}
                     className="h-10 rounded-xl"
@@ -322,10 +342,10 @@ export default function AddonListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Addon Name (Arabic)
+                    {t("modal.nameAr")}
                   </label>
                   <Input
-                    placeholder="مثال: بطاطس محمرة، جبنة شيدر إضافية"
+                    placeholder={t("modal.nameArPlaceholder")}
                     value={nameAr}
                     onChange={(e) => setNameAr(e.target.value)}
                     className="h-10 rounded-xl"
@@ -334,7 +354,7 @@ export default function AddonListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Price (EGP) *
+                    {t("modal.price")}
                   </label>
                   <Input
                     type="number"
@@ -354,7 +374,7 @@ export default function AddonListPage() {
                     onChange={(e) => setIsAvailable(e.target.checked)}
                     className="size-4 rounded text-brand-orange"
                   />
-                  Available for customers
+                  {t("modal.availableCheckbox")}
                 </label>
               </div>
 
@@ -365,7 +385,7 @@ export default function AddonListPage() {
                   onClick={() => setShowModal(false)}
                   className="rounded-xl"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -374,10 +394,10 @@ export default function AddonListPage() {
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                 >
                   {isPending
-                    ? "Saving..."
+                    ? tCommon("saving")
                     : editingAddon
-                    ? "Save Changes"
-                    : "Create Addon"}
+                    ? tCommon("saveChanges")
+                    : t("modal.createBtn")}
                 </Button>
               </div>
             </div>

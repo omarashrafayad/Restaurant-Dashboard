@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Truck, X, Loader2, UserPlus, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDeliveryDrivers } from "@/features/dashboard/users/hooks/useUsers";
@@ -16,6 +17,9 @@ interface DispatchDriverModalProps {
 }
 
 export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverModalProps) {
+  const t = useTranslations("orders.modals");
+  const tCommon = useTranslations("common");
+
   const { data: drivers = [], isLoading } = useDeliveryDrivers(isOpen);
   const updateStatusMutation = useUpdateOrderStatus();
   const [selectedDriverId, setSelectedDriverId] = React.useState("");
@@ -46,11 +50,13 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
 
   return (
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-left">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl text-start">
         <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
           <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
             <Truck className="size-4 text-indigo-600" />
-            Dispatch Order #{order.orderNumber || order._id.slice(-4)}
+            {t("dispatchTitle", {
+              number: order.orderNumber || order._id.slice(-4),
+            })}
           </h3>
           <button
             type="button"
@@ -61,32 +67,28 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
           </button>
         </div>
 
-        <p className="text-xs text-zinc-500">
-          Assign an active delivery driver to take this order on the way. The order will appear immediately in the driver&apos;s portal.
-        </p>
+        <p className="text-xs text-zinc-500">{t("dispatchDesc")}</p>
 
         {isLoading ? (
           <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-500">
             <Loader2 className="size-4 animate-spin" />
-            Loading delivery drivers...
+            {t("loadingDrivers")}
           </div>
         ) : drivers.length === 0 ? (
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5 text-xs text-amber-900">
-            <p className="font-semibold">No active delivery drivers found.</p>
-            <p className="text-amber-800/80">
-              Create a user account with the <strong>Delivery Driver</strong> role first so you can assign orders.
-            </p>
+            <p className="font-semibold">{t("noDriversTitle")}</p>
+            <p className="text-amber-800/80">{t("noDriversDesc")}</p>
             <Link
               href="/users/add"
               onClick={onClose}
               className="inline-flex items-center gap-1.5 font-semibold text-brand-orange hover:underline"
             >
               <UserPlus className="size-3.5" />
-              Create Delivery Driver Account
+              {t("createDriverLink")}
             </Link>
           </div>
         ) : (
-          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-64 overflow-y-auto pe-1">
             {drivers.map((driver) => {
               const selected = selectedDriverId === driver._id;
               return (
@@ -95,7 +97,7 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
                   type="button"
                   onClick={() => setSelectedDriverId(driver._id)}
                   className={cn(
-                    "w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer",
+                    "w-full p-3 rounded-xl border text-start flex items-center justify-between transition-all cursor-pointer",
                     selected
                       ? "bg-indigo-50/70 border-indigo-500 ring-1 ring-indigo-500/20"
                       : "bg-white border-zinc-200 hover:bg-zinc-50"
@@ -116,7 +118,7 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
                       <span className="font-semibold text-sm text-zinc-900 block">
                         {driver.name}
                       </span>
-                      <span className="text-xs text-zinc-500 flex items-center gap-1">
+                      <span className="text-xs text-zinc-500 flex items-center gap-1" dir="ltr">
                         <Phone className="size-3" />
                         {driver.phone || driver.email}
                       </span>
@@ -144,7 +146,7 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
             onClick={onClose}
             className="rounded-xl cursor-pointer"
           >
-            Cancel
+            {tCommon("cancel")}
           </Button>
           <Button
             type="button"
@@ -156,12 +158,12 @@ export function DispatchDriverModal({ order, isOpen, onClose }: DispatchDriverMo
             {updateStatusMutation.isPending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                Dispatching...
+                {t("dispatching")}
               </>
             ) : (
               <>
                 <Truck className="size-3.5" />
-                Assign & Dispatch
+                {t("assignDispatchBtn")}
               </>
             )}
           </Button>

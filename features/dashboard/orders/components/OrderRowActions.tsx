@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Eye, Check, X, Truck, CreditCard, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,9 @@ import { Input } from "@/components/ui/input";
 import { DispatchDriverModal } from "./DispatchDriverModal";
 
 export function OrderRowActions({ order }: { order: ApiOrder }) {
+  const t = useTranslations("orders");
+  const tCommon = useTranslations("common");
+
   const [showAcceptModal, setShowAcceptModal] = React.useState(false);
   const [showRejectModal, setShowRejectModal] = React.useState(false);
   const [showDispatchModal, setShowDispatchModal] = React.useState(false);
@@ -57,7 +61,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
           variant="ghost"
           size="icon"
           className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
-          title="View Details"
+          title={t("actions.viewDetails")}
         >
           <Eye className="size-4" />
         </Button>
@@ -72,7 +76,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
             className="h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs gap-1 cursor-pointer"
           >
             <Check className="size-3.5" />
-            Accept
+            {t("actions.accept")}
           </Button>
 
           <Button
@@ -82,7 +86,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
             className="h-8 px-2 text-red-600 hover:bg-red-50 rounded-lg text-xs gap-1 cursor-pointer"
           >
             <X className="size-3.5" />
-            Reject
+            {t("actions.reject")}
           </Button>
         </>
       )}
@@ -98,7 +102,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
           className="h-8 px-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs gap-1 cursor-pointer"
         >
           <Clock className="size-3.5" />
-          Send to Kitchen
+          {t("actions.sendToKitchen")}
         </Button>
       )}
 
@@ -110,7 +114,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
           className="h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs gap-1 cursor-pointer"
         >
           <Truck className="size-3.5" />
-          Dispatch Driver
+          {t("actions.dispatchDriver")}
         </Button>
       )}
 
@@ -123,7 +127,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
           className="h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs gap-1 cursor-pointer"
         >
           <Check className="size-3.5" />
-          Mark Delivered
+          {t("actions.markDelivered")}
         </Button>
       )}
 
@@ -135,7 +139,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
           onClick={() => payMutation.mutate(order._id)}
           disabled={payMutation.isPending}
           className="size-8 rounded-lg text-amber-600 hover:bg-amber-50 cursor-pointer"
-          title="Mark as Paid"
+          title={t("actions.markPaid")}
         >
           <CreditCard className="size-4" />
         </Button>
@@ -151,16 +155,16 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
       {/* Accept Modal */}
       {showAcceptModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-left">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-start">
             <h3 className="font-bold text-base text-zinc-900">
-              Accept Order #{order.orderNumber || order._id.slice(-4)}
+              {t("modals.acceptTitle", {
+                number: order.orderNumber || order._id.slice(-4),
+              })}
             </h3>
-            <p className="text-xs text-zinc-500">
-              Set estimated preparation &amp; delivery time for the customer:
-            </p>
+            <p className="text-xs text-zinc-500">{t("modals.acceptDesc")}</p>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-zinc-700">
-                Estimated Delivery (Minutes)
+                {t("modals.etaLabel")}
               </label>
               <Input
                 type="number"
@@ -178,7 +182,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
                 onClick={() => setShowAcceptModal(false)}
                 className="rounded-xl cursor-pointer"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 size="sm"
@@ -186,7 +190,9 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
                 disabled={acceptMutation.isPending}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer"
               >
-                {acceptMutation.isPending ? "Accepting..." : "Confirm & Send"}
+                {acceptMutation.isPending
+                  ? t("modals.accepting")
+                  : t("modals.confirmSend")}
               </Button>
             </div>
           </div>
@@ -196,13 +202,13 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-left">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-start">
             <h3 className="font-bold text-base text-red-600">
-              Reject Order #{order.orderNumber || order._id.slice(-4)}
+              {t("modals.rejectTitle", {
+                number: order.orderNumber || order._id.slice(-4),
+              })}
             </h3>
-            <p className="text-xs text-zinc-500">
-              Provide reason for rejecting this order (visible to customer):
-            </p>
+            <p className="text-xs text-zinc-500">{t("modals.rejectDesc")}</p>
             {presetReasons.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {presetReasons.map((preset) => (
@@ -224,7 +230,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
             <Input
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g., Kitchen fully booked"
+              placeholder={t("modals.rejectPlaceholder")}
               className="h-10 rounded-xl"
             />
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -234,7 +240,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
                 onClick={() => setShowRejectModal(false)}
                 className="rounded-xl cursor-pointer"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 size="sm"
@@ -242,7 +248,9 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
                 disabled={rejectMutation.isPending || !rejectReason.trim()}
                 className="bg-red-600 hover:bg-red-700 text-white rounded-xl cursor-pointer"
               >
-                {rejectMutation.isPending ? "Rejecting..." : "Reject Order"}
+                {rejectMutation.isPending
+                  ? t("modals.rejecting")
+                  : t("actions.rejectOrder")}
               </Button>
             </div>
           </div>

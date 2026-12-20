@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
@@ -15,8 +16,14 @@ import {
 import { ApiCoupon, CouponDiscountType } from "../api/couponApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { pickLocalized } from "@/i18n/config";
 
 export default function CouponListPage() {
+  const locale = useLocale();
+  const t = useTranslations("coupons");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const [showModal, setShowModal] = React.useState(false);
   const [editingCoupon, setEditingCoupon] = React.useState<ApiCoupon | null>(null);
   const [name, setName] = React.useState("");
@@ -88,23 +95,20 @@ export default function CouponListPage() {
   const columns: UniTableColumn<ApiCoupon>[] = [
     {
       id: "code",
-      header: "COUPON CODE",
+      header: t("table.code"),
       cell: (_, c) => {
         const isFixed = c.discountType === "fixed";
+        const desc = pickLocalized(locale, c.descriptionEn, c.descriptionAr);
         return (
           <div className="flex items-center gap-2.5">
             <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-xs flex items-center justify-center shrink-0">
-              {isFixed ? "EGP" : "%"}
+              {isFixed ? currency : "%"}
             </div>
             <div>
               <span className="font-bold text-sm text-zinc-900 tracking-wide block">
                 {c.name}
               </span>
-              {(c.descriptionEn || c.descriptionAr) && (
-                <span className="text-xs text-zinc-400">
-                  {c.descriptionEn || c.descriptionAr}
-                </span>
-              )}
+              {desc && <span className="text-xs text-zinc-400">{desc}</span>}
             </div>
           </div>
         );
@@ -112,34 +116,38 @@ export default function CouponListPage() {
     },
     {
       id: "discount",
-      header: "DISCOUNT VALUE",
+      header: t("table.discount"),
       cell: (_, c) => {
         const isFixed = c.discountType === "fixed";
         return (
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            {isFixed ? `${c.discount} EGP OFF` : `${c.discount}% OFF`}
+            {isFixed
+              ? t("table.fixedOff", { value: c.discount })
+              : t("table.percentOff", { value: c.discount })}
           </span>
         );
       },
     },
     {
       id: "usage",
-      header: "USAGE",
+      header: t("table.usage"),
       cell: (_, c) => (
         <span className="text-xs font-semibold text-zinc-600">
-          {c.usageCount ?? 0} use{(c.usageCount ?? 0) === 1 ? "" : "s"}
+          {t("table.usesCount", { count: c.usageCount ?? 0 })}
         </span>
       ),
     },
     {
       id: "expire",
-      header: "EXPIRES AT",
+      header: t("table.expiresAt"),
       cell: (_, c) => {
         const isExpired = c.expire ? new Date(c.expire).getTime() < Date.now() : false;
         return (
           <span className={`text-xs ${isExpired ? "text-rose-600 font-semibold" : "text-zinc-500"}`}>
-            {c.expire ? new Date(c.expire).toLocaleDateString() : "No expiry"}
-            {isExpired ? " (Expired)" : ""}
+            {c.expire
+              ? new Date(c.expire).toLocaleDateString(locale === "ar" ? "ar-EG" : undefined)
+              : t("table.noExpiry")}
+            {isExpired ? ` ${t("table.expired")}` : ""}
           </span>
         );
       },
@@ -147,7 +155,7 @@ export default function CouponListPage() {
     {
       id: "actions",
       header: "",
-      className: "w-24 text-right",
+      className: "w-24 text-end",
       cell: (_, c) => (
         <div className="flex items-center gap-1 justify-end">
           <Button
@@ -162,7 +170,7 @@ export default function CouponListPage() {
             variant="ghost"
             size="icon"
             onClick={() => {
-              if (confirm(`Delete coupon "${c.name}"?`)) {
+              if (confirm(t("table.deleteConfirm", { name: c.name }))) {
                 deleteMutation.mutate(c._id);
               }
             }}
@@ -180,33 +188,33 @@ export default function CouponListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Promotional Coupons"
-        description="Create percentage or fixed EGP discount vouchers for checkout (e.g. TAKE10, SAVE50)."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button
             onClick={handleOpenAdd}
             className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="size-4 stroke-[2.5]" />
-            New Coupon
+            {t("newCoupon")}
           </Button>
         }
       />
 
       <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
-          <LoadingSpinner title="Loading coupons..." />
+          <LoadingSpinner title={t("loading")} />
         ) : (
           <UniTable
             data={coupons}
             columns={columns}
             enablePagination={false}
-            itemLabel="coupons"
+            itemLabel={t("itemLabel")}
             emptyMessage={
               <EmptyState
                 icon={Ticket}
-                title="No coupons yet"
-                description="Create checkout coupon codes to increase customer sales."
+                title={t("table.emptyTitle")}
+                description={t("table.emptyDescription")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -218,7 +226,9 @@ export default function CouponListPage() {
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                 <h3 className="font-bold text-base text-zinc-900">
-                  {editingCoupon ? `Edit Coupon: ${editingCoupon.name}` : "Create Coupon Voucher"}
+                  {editingCoupon
+                    ? t("modal.editTitle", { name: editingCoupon.name })
+                    : t("modal.createTitle")}
                 </h3>
                 <button
                   type="button"
@@ -231,10 +241,10 @@ export default function CouponListPage() {
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Coupon Code *
+                    {t("modal.code")}
                   </label>
                   <Input
-                    placeholder="e.g., TAKE20, SAVE50"
+                    placeholder={t("modal.codePlaceholder")}
                     value={name}
                     onChange={(e) => setName(e.target.value.toUpperCase())}
                     className="h-10 rounded-xl uppercase font-bold"
@@ -242,10 +252,10 @@ export default function CouponListPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Description (English)
+                    {t("modal.descEn")}
                   </label>
                   <Input
-                    placeholder="e.g., 20% off your entire order"
+                    placeholder={t("modal.descEnPlaceholder")}
                     value={descriptionEn}
                     onChange={(e) => setDescriptionEn(e.target.value)}
                     className="h-10 rounded-xl"
@@ -253,10 +263,10 @@ export default function CouponListPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Description (Arabic)
+                    {t("modal.descAr")}
                   </label>
                   <Input
-                    placeholder="مثال: خصم 20% على طلبك بالكامل"
+                    placeholder={t("modal.descArPlaceholder")}
                     value={descriptionAr}
                     onChange={(e) => setDescriptionAr(e.target.value)}
                     className="h-10 rounded-xl"
@@ -266,7 +276,7 @@ export default function CouponListPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Discount Type *
+                      {t("modal.discountType")}
                     </label>
                     <select
                       value={discountType}
@@ -275,15 +285,15 @@ export default function CouponListPage() {
                       }
                       className="w-full h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none"
                     >
-                      <option value="percentage">Percentage (%)</option>
-                      <option value="fixed">Fixed Amount (EGP)</option>
+                      <option value="percentage">{t("modal.typePercentage")}</option>
+                      <option value="fixed">{t("modal.typeFixed")}</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
                       {discountType === "percentage"
-                        ? "Discount (1 - 100%) *"
-                        : "Discount (EGP) *"}
+                        ? t("modal.discountPercentLabel")
+                        : t("modal.discountFixedLabel")}
                     </label>
                     <Input
                       type="number"
@@ -298,14 +308,14 @@ export default function CouponListPage() {
                 {isInvalidDiscount && (
                   <p className="text-xs text-rose-600">
                     {discountType === "percentage"
-                      ? "Percentage discount must be between 1 and 100."
-                      : "Fixed discount must be at least 1 EGP."}
+                      ? t("modal.invalidPercent")
+                      : t("modal.invalidFixed")}
                   </p>
                 )}
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Expiration Date *
+                    {t("modal.expirationDate")}
                   </label>
                   <Input
                     type="date"
@@ -326,7 +336,7 @@ export default function CouponListPage() {
                   onClick={() => setShowModal(false)}
                   className="rounded-xl"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -335,10 +345,10 @@ export default function CouponListPage() {
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                 >
                   {isPending
-                    ? "Saving..."
+                    ? tCommon("saving")
                     : editingCoupon
-                    ? "Save Changes"
-                    : "Create Coupon"}
+                    ? tCommon("saveChanges")
+                    : t("modal.createBtn")}
                 </Button>
               </div>
             </div>

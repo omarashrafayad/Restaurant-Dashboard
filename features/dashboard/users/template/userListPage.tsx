@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { UserTable } from "../components/UserTable";
@@ -14,16 +15,12 @@ import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import GlobalError from "@/components/shared/globalerror";
 import { cn } from "@/lib/utils";
 
-const ROLE_TABS = [
-  { label: "All Accounts", value: "all" },
-  { label: "Delivery Drivers", value: "delivery" },
-  { label: "Managers", value: "manager" },
-  { label: "Admins", value: "admin" },
-  { label: "Customers", value: "user" },
-] as const;
+const ROLE_TAB_VALUES = ["all", "delivery", "manager", "admin", "user"] as const;
 
 export default function UserListPage() {
   const router = useRouter();
+  const t = useTranslations("users");
+  const tCommon = useTranslations("common");
   const currentUser = useAuthStore((s) => s.user);
   const isAdmin = currentUser?.role === "admin";
 
@@ -57,8 +54,8 @@ export default function UserListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Users, Staff & Delivery Drivers"
-        description="Manage admin credentials, kitchen managers, delivery driver accounts, and customers."
+        title={t("title")}
+        description={t("description")}
         actions={
           isAdmin ? (
             <Button
@@ -66,7 +63,7 @@ export default function UserListPage() {
               className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
             >
               <Plus className="size-4 stroke-[2.5]" />
-              New Account
+              {t("newAccount")}
             </Button>
           ) : undefined
         }
@@ -76,14 +73,14 @@ export default function UserListPage() {
         {/* Role Tabs + Search Bar */}
         <div className="p-4 bg-white rounded-2xl border border-zinc-200/80 shadow-2xs flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {ROLE_TABS.map((tab) => {
-              const active = roleFilter === tab.value;
+            {ROLE_TAB_VALUES.map((val) => {
+              const active = roleFilter === val;
               return (
                 <button
-                  key={tab.value}
+                  key={val}
                   type="button"
                   onClick={() => {
-                    setRoleFilter(tab.value);
+                    setRoleFilter(val);
                     setPage(1);
                   }}
                   className={cn(
@@ -93,7 +90,7 @@ export default function UserListPage() {
                       : "bg-zinc-50 border-zinc-200/70 text-zinc-600 hover:bg-zinc-100"
                   )}
                 >
-                  {tab.label}
+                  {t(`tabs.${val}`)}
                 </button>
               );
             })}
@@ -101,15 +98,15 @@ export default function UserListPage() {
 
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+              <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
               <Input
-                placeholder="Search users by name, email, or phone..."
+                placeholder={t("searchPlaceholder")}
                 value={keyword}
                 onChange={(e) => {
                   setKeyword(e.target.value);
                   setPage(1);
                 }}
-                className="pl-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
+                className="ps-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
               />
             </div>
             {(keyword || roleFilter !== "all") && (
@@ -120,19 +117,19 @@ export default function UserListPage() {
                   setRoleFilter("all");
                   setPage(1);
                 }}
-                className="h-10 px-3 text-xs text-zinc-500 rounded-xl cursor-pointer"
+                className="h-10 px-3 text-xs text-zinc-500 rounded-xl cursor-pointer gap-1"
               >
-                <RotateCcw className="size-3.5 mr-1" />
-                Reset
+                <RotateCcw className="size-3.5" />
+                {tCommon("reset")}
               </Button>
             )}
           </div>
         </div>
 
         {isLoading ? (
-          <LoadingSpinner title="Loading accounts..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
-          <GlobalError message="Failed to load user accounts" />
+          <GlobalError message={t("failed")} />
         ) : (
           <UserTable
             data={displayedUsers}

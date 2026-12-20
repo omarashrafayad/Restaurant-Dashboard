@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { DollarSign, ShoppingBag, Clock, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReportsSummaryResponse } from "../types/overview.types";
@@ -10,6 +11,10 @@ interface OverviewStatsProps {
 }
 
 export function OverviewStats({ summary }: OverviewStatsProps) {
+  const t = useTranslations("overview");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const todaySales = summary?.today?.grossSales ?? 0;
   const todayOrders = summary?.today?.ordersCount ?? 0;
   const pendingOrders = summary?.today?.pendingOrders ?? 0;
@@ -17,44 +22,47 @@ export function OverviewStats({ summary }: OverviewStatsProps) {
 
   const stats = [
     {
-      title: "Today's Revenue",
-      value: `${todaySales.toLocaleString()} EGP`,
-      period: `${summary?.today?.salesOrders ?? 0} valid sale orders today`,
+      title: t("todayRevenue"),
+      value: `${todaySales.toLocaleString()} ${currency}`,
+      period: t("validSaleOrders", { count: summary?.today?.salesOrders ?? 0 }),
       icon: DollarSign,
       iconBg: "bg-amber-50",
       iconColor: "text-amber-600",
       dotColor: "bg-amber-500",
-      badge: "Today",
+      badge: t("badgeToday"),
     },
     {
-      title: "Today's Orders",
+      title: t("todayOrders"),
       value: todayOrders.toString(),
-      period: `${summary?.today?.deliveredOrders ?? 0} delivered • ${summary?.today?.activeOrders ?? 0} active`,
+      period: t("deliveredAndActive", {
+        delivered: summary?.today?.deliveredOrders ?? 0,
+        active: summary?.today?.activeOrders ?? 0,
+      }),
       icon: ShoppingBag,
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-600",
       dotColor: "bg-emerald-500",
-      badge: "Realtime",
+      badge: t("badgeRealtime"),
     },
     {
-      title: "Pending in Kitchen",
+      title: t("pendingInKitchen"),
       value: pendingOrders.toString(),
-      period: "Awaiting restaurant confirmation",
+      period: t("awaitingConfirmation"),
       icon: Clock,
       iconBg: "bg-rose-50",
       iconColor: "text-rose-600",
       dotColor: "bg-rose-500",
-      badge: "Action Required",
+      badge: t("badgeActionRequired"),
     },
     {
-      title: "Lifetime Revenue",
-      value: `${lifetimeSales.toLocaleString()} EGP`,
-      period: `${summary?.lifetime?.ordersCount ?? 0} total orders`,
+      title: t("lifetimeRevenue"),
+      value: `${lifetimeSales.toLocaleString()} ${currency}`,
+      period: t("totalOrdersCount", { count: summary?.lifetime?.ordersCount ?? 0 }),
       icon: TrendingUp,
       iconBg: "bg-blue-50",
       iconColor: "text-blue-600",
       dotColor: "bg-blue-500",
-      badge: "Overall",
+      badge: t("badgeOverall"),
     },
   ];
 

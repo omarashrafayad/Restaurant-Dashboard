@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import GlobalError from "@/components/shared/globalerror";
 
 export default function CategoryListPage() {
+  const t = useTranslations("categories");
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [selectedCategory, setSelectedCategory] = React.useState<ApiCategory | null>(null);
 
@@ -31,24 +33,24 @@ export default function CategoryListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Menu Categories"
-        description="Organize your restaurant menu into main categories (Burgers, Drinks, Sides, Combos)."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button
             onClick={handleOpenAdd}
             className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="size-4 stroke-[2.5]" />
-            New Category
+            {t("newCategory")}
           </Button>
         }
       />
 
       <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
-          <LoadingSpinner title="Loading categories..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
-          <GlobalError message="Failed to load categories" />
+          <GlobalError message={t("failed")} />
         ) : (
           <CategoryTable data={categories} onEdit={handleOpenEdit} />
         )}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocale, useTranslations } from "next-intl";
 import { categorySchema, CategoryFormData } from "../schema/category.schema";
 import { useCreateCategory, useUpdateCategory } from "../hooks/useCategories";
 import { ApiCategory } from "../types/category.types";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { UniInput } from "@/components/shared/UniInput";
 import { X, Loader2, Upload } from "lucide-react";
+import { pickLocalized } from "@/i18n/config";
 import { resolveImageUrl } from "@/lib/utils";
 
 interface CategoryDialogProps {
@@ -20,6 +22,9 @@ interface CategoryDialogProps {
 
 export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProps) {
   const isEditing = !!category;
+  const locale = useLocale();
+  const t = useTranslations("categories.dialog");
+  const tCommon = useTranslations("common");
   const createMutation = useCreateCategory();
   const updateMutation = useUpdateCategory();
 
@@ -93,8 +98,15 @@ export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProp
         <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
           <h3 className="text-base font-bold text-zinc-900">
             {isEditing
-              ? `Edit Category: ${category.nameEn || category.name}`
-              : "Create New Category"}
+              ? t("editTitle", {
+                  name: pickLocalized(
+                    locale,
+                    category.nameEn || category.name,
+                    category.nameAr,
+                    "Category"
+                  ),
+                })
+              : t("createTitle")}
           </h3>
           <button
             type="button"
@@ -110,21 +122,21 @@ export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProp
             <UniInput
               control={form.control}
               name="nameEn"
-              label="Category Name (English)"
-              placeholder="e.g., Burgers, Appetizers, Beverages"
+              label={t("nameEn")}
+              placeholder={t("nameEnPlaceholder")}
               required
             />
 
             <UniInput
               control={form.control}
               name="nameAr"
-              label="Category Name (Arabic)"
-              placeholder="e.g., برجر، مقبلات، مشروبات"
+              label={t("nameAr")}
+              placeholder={t("nameArPlaceholder")}
             />
 
             <div>
               <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                Category Image (optional)
+                {t("image")}
               </label>
               <div className="flex items-center gap-3">
                 {previewUrl && (
@@ -136,7 +148,7 @@ export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProp
                 )}
                 <label className="flex-1 flex items-center justify-center gap-2 h-11 px-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer transition-colors">
                   <Upload className="size-4 text-zinc-400" />
-                  <span>{imageFile ? imageFile.name : "Upload image file"}</span>
+                  <span>{imageFile ? imageFile.name : t("uploadImage")}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -155,7 +167,7 @@ export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProp
                 onClick={onClose}
                 className="rounded-xl"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 type="submit"
@@ -165,11 +177,11 @@ export function CategoryDialog({ category, isOpen, onClose }: CategoryDialogProp
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin mr-1.5" />
-                    Saving...
+                    <Loader2 className="size-3.5 animate-spin me-1.5" />
+                    {tCommon("saving")}
                   </>
                 ) : (
-                  "Save Category"
+                  t("saveCategory")
                 )}
               </Button>
             </div>

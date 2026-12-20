@@ -1,48 +1,51 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { UtensilsCrossed, Plus, Ticket, MapPin, Bell, Settings } from "lucide-react";
 
 export function OverviewQuickActions() {
+  const t = useTranslations("overview.quickActions");
+
   const actions = [
     {
-      title: "Add Product",
-      description: "Create a new dish or menu item",
+      title: t("addProduct"),
+      description: t("addProductDesc"),
       href: "/products/add",
       icon: Plus,
       color: "bg-amber-500 text-white",
     },
     {
-      title: "Menu Items",
-      description: "Manage catalog & pricing",
+      title: t("menuItems"),
+      description: t("menuItemsDesc"),
       href: "/products",
       icon: UtensilsCrossed,
       color: "bg-zinc-900 text-white",
     },
     {
-      title: "Active Deals",
-      description: "Promotions & discount offers",
+      title: t("activeDeals"),
+      description: t("activeDealsDesc"),
       href: "/promotions",
       icon: Ticket,
       color: "bg-emerald-600 text-white",
     },
     {
-      title: "Delivery Zones",
-      description: "Fees & delivery coverage",
+      title: t("deliveryZones"),
+      description: t("deliveryZonesDesc"),
       href: "/delivery-zones",
       icon: MapPin,
       color: "bg-sky-600 text-white",
     },
     {
-      title: "Push Notification",
-      description: "Send announcement to customers",
+      title: t("pushNotification"),
+      description: t("pushNotificationDesc"),
       href: "/notifications",
       icon: Bell,
       color: "bg-indigo-600 text-white",
     },
     {
-      title: "Store Settings",
-      description: "Opening hours & contact details",
+      title: t("storeSettings"),
+      description: t("storeSettingsDesc"),
       href: "/settings",
       icon: Settings,
       color: "bg-zinc-700 text-white",
@@ -55,7 +58,7 @@ export function OverviewQuickActions() {
         const Icon = act.icon;
         return (
           <Link
-            key={act.title}
+            key={act.href}
             href={act.href}
             className="p-4 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs hover:shadow-sm hover:border-brand-orange/40 transition-all flex flex-col gap-2 group cursor-pointer"
           >

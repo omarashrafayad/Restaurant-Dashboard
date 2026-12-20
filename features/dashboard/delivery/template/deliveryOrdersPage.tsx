@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Truck,
   CheckCircle2,
@@ -32,37 +33,37 @@ import {
   getOrderMapUrl,
 } from "@/features/dashboard/orders/types/order.types";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 
 type ScopeTab = "active" | "history" | "all";
 
-const statusBadgeConfig: Record<
-  string,
-  { label: string; bg: string; text: string }
-> = {
+const statusBadgeStyles: Record<string, { bg: string; text: string }> = {
   on_the_way: {
-    label: "On The Way",
     bg: "bg-indigo-50 border-indigo-200",
     text: "text-indigo-700",
   },
   delivered: {
-    label: "Delivered",
     bg: "bg-emerald-50 border-emerald-200",
     text: "text-emerald-700",
   },
   cancelled: {
-    label: "Cancelled",
     bg: "bg-zinc-100 border-zinc-200",
     text: "text-zinc-600",
   },
   rejected: {
-    label: "Rejected",
     bg: "bg-rose-50 border-rose-200",
     text: "text-rose-700",
   },
 };
 
 export default function DeliveryOrdersPage() {
+  const locale = useLocale();
+  const t = useTranslations("delivery");
+  const tOrders = useTranslations("orders");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const user = useAuthStore((s) => s.user);
   const [scope, setScope] = React.useState<ScopeTab>("active");
   const [date, setDate] = React.useState("");
@@ -106,11 +107,16 @@ export default function DeliveryOrdersPage() {
     });
   };
 
+  const getStatusLabel = (status: string) => {
+    const known = ["pending", "accepted", "preparing", "on_the_way", "delivered", "rejected", "cancelled"];
+    return known.includes(status) ? tOrders(`statuses.${status}` as any) : status;
+  };
+
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title={`My Deliveries${user?.name ? ` • ${user.name}` : ""}`}
-        description="View orders assigned to you, navigate to customer addresses, and mark deliveries complete."
+        title={`${t("title")}${user?.name ? ` • ${user.name}` : ""}`}
+        description={t("description")}
         actions={
           <Button
             variant="outline"
@@ -120,7 +126,7 @@ export default function DeliveryOrdersPage() {
             className="rounded-xl h-10 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
           >
             <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
-            Refresh
+            {tCommon("refresh")}
           </Button>
         }
       />
@@ -134,7 +140,7 @@ export default function DeliveryOrdersPage() {
                 {activeCount}
               </span>
               <span className="text-xs text-zinc-500 block mt-0.5">
-                On The Way (This Page)
+                {t("stats.onTheWay")}
               </span>
             </div>
             <div className="size-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -145,10 +151,10 @@ export default function DeliveryOrdersPage() {
           <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
             <div>
               <span className="text-2xl font-extrabold text-amber-600">
-                {cashToCollect.toLocaleString()} EGP
+                {cashToCollect.toLocaleString()} {currency}
               </span>
               <span className="text-xs text-zinc-500 block mt-0.5">
-                Cash To Collect (Active)
+                {t("stats.cashToCollect")}
               </span>
             </div>
             <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -162,7 +168,7 @@ export default function DeliveryOrdersPage() {
                 {totalCount}
               </span>
               <span className="text-xs text-zinc-500 block mt-0.5">
-                Total Matching Orders
+                {t("stats.totalMatching")}
               </span>
             </div>
             <div className="size-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -176,9 +182,9 @@ export default function DeliveryOrdersPage() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { label: "Active Deliveries", value: "active" },
-                { label: "Completed History", value: "history" },
-                { label: "All Assigned", value: "all" },
+                { label: t("tabs.active"), value: "active" },
+                { label: t("tabs.history"), value: "history" },
+                { label: t("tabs.all"), value: "all" },
               ] as const
             ).map((tab) => (
               <button
@@ -220,7 +226,7 @@ export default function DeliveryOrdersPage() {
                 }}
                 className="h-9 rounded-xl text-xs text-zinc-500"
               >
-                Clear
+                {tCommon("clear")}
               </Button>
             )}
           </div>
@@ -228,30 +234,21 @@ export default function DeliveryOrdersPage() {
 
         {/* Orders List */}
         {isLoading ? (
-          <LoadingSpinner title="Loading your assigned deliveries..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
-          <GlobalError message="Failed to load delivery orders" />
+          <GlobalError message={t("failed")} />
         ) : orders.length === 0 ? (
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-8 shadow-2xs">
             <EmptyState
               icon={Truck}
-              title={
-                scope === "active"
-                  ? "No active deliveries right now"
-                  : "No assigned orders found"
-              }
-              description={
-                scope === "active"
-                  ? "When the restaurant dispatches an order to you, it will appear here automatically."
-                  : "Try clearing the date filter or switching tabs."
-              }
+              title={scope === "active" ? t("emptyActiveTitle") : t("emptyAllTitle")}
+              description={scope === "active" ? t("emptyActiveDesc") : t("emptyAllDesc")}
             />
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {orders.map((order) => {
-              const badge = statusBadgeConfig[order.status] || {
-                label: order.status,
+              const badgeStyle = statusBadgeStyles[order.status] || {
                 bg: "bg-zinc-50 border-zinc-200",
                 text: "text-zinc-700",
               };
@@ -260,6 +257,12 @@ export default function DeliveryOrdersPage() {
               const mapUrl = getOrderMapUrl(order.shippingAddress);
               const isCashDue =
                 order.paymentMethodType === "cash" && !order.isPaid;
+              const zoneLabel = pickLocalized(
+                locale,
+                order.deliveryZone?.name || order.shippingAddress?.city,
+                order.deliveryZone?.nameAr || order.shippingAddress?.cityAr,
+                tOrders("table.directDelivery")
+              );
 
               return (
                 <div
@@ -279,18 +282,18 @@ export default function DeliveryOrdersPage() {
                       </div>
                       <div>
                         <h3 className="font-bold text-sm text-zinc-900">
-                          {order.customer?.name || "Customer"}
+                          {order.customer?.name || tCommon("roles.user")}
                         </h3>
                         <span className="text-[11px] text-zinc-400 flex items-center gap-1 mt-0.5">
                           <Clock className="size-3" />
-                          {new Date(order.createdAt).toLocaleTimeString([], {
+                          {new Date(order.createdAt).toLocaleTimeString(locale === "ar" ? "ar-EG" : undefined, {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                           {typeof order.remainingMinutes === "number" &&
                             order.status === "on_the_way" && (
-                              <span className="text-amber-700 font-semibold ml-1">
-                                • {order.remainingMinutes} min left
+                              <span className="text-amber-700 font-semibold ms-1">
+                                • {tCommon("minLeft", { minutes: order.remainingMinutes })}
                               </span>
                             )}
                         </span>
@@ -300,8 +303,8 @@ export default function DeliveryOrdersPage() {
                     <span
                       className={cn(
                         "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0",
-                        badge.bg,
-                        badge.text
+                        badgeStyle.bg,
+                        badgeStyle.text
                       )}
                     >
                       {order.status === "on_the_way" ? (
@@ -309,7 +312,7 @@ export default function DeliveryOrdersPage() {
                       ) : (
                         <CheckCircle2 className="size-3" />
                       )}
-                      {badge.label}
+                      {getStatusLabel(order.status)}
                     </span>
                   </div>
 
@@ -319,28 +322,30 @@ export default function DeliveryOrdersPage() {
                       <MapPin className="size-4 text-brand-orange shrink-0 mt-0.5" />
                       <div className="min-w-0 flex-1">
                         <span className="font-bold text-zinc-900 block">
-                          {order.deliveryZone?.name ||
-                            order.shippingAddress?.city ||
-                            "Delivery Zone"}
+                          {zoneLabel}
                           {order.shippingAddress?.alias
                             ? ` (${order.shippingAddress.alias})`
                             : ""}
                         </span>
                         <p className="text-zinc-600 mt-0.5">
-                          {order.shippingAddress?.details || "Direct delivery"}
+                          {order.shippingAddress?.details || tOrders("table.directDelivery")}
                         </p>
                         {(order.shippingAddress?.building ||
                           order.shippingAddress?.floor ||
                           order.shippingAddress?.apartment) && (
                           <span className="text-zinc-500 block mt-0.5">
-                            Bldg: {order.shippingAddress.building || "—"} • Floor:{" "}
-                            {order.shippingAddress.floor || "—"} • Apt:{" "}
-                            {order.shippingAddress.apartment || "—"}
+                            {tOrders("detail.bldgFloorApt", {
+                              building: order.shippingAddress.building || "—",
+                              floor: order.shippingAddress.floor || "—",
+                              apartment: order.shippingAddress.apartment || "—",
+                            })}
                           </span>
                         )}
                         {order.shippingAddress?.landmark && (
                           <span className="text-zinc-500 block mt-0.5">
-                            Landmark: {order.shippingAddress.landmark}
+                            {tOrders("detail.landmark", {
+                              landmark: order.shippingAddress.landmark,
+                            })}
                           </span>
                         )}
                       </div>
@@ -353,7 +358,7 @@ export default function DeliveryOrdersPage() {
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-zinc-800 hover:border-brand-orange hover:text-brand-orange font-semibold transition-colors"
                         >
                           <Phone className="size-3.5" />
-                          {customerPhone}
+                          <span dir="ltr">{customerPhone}</span>
                         </a>
                       )}
                       {mapUrl && (
@@ -364,7 +369,7 @@ export default function DeliveryOrdersPage() {
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 font-semibold transition-colors"
                         >
                           <Navigation className="size-3.5" />
-                          Open Maps
+                          {t("openMaps")}
                         </a>
                       )}
                     </div>
@@ -376,11 +381,16 @@ export default function DeliveryOrdersPage() {
                       {order.cartItems?.slice(0, 3).map((item, idx) => (
                         <div key={idx} className="flex items-start justify-between gap-2">
                           <span className="font-medium text-zinc-800">
-                            {item.quantity}x {item.title || item.name || "Dish"}
+                            {item.quantity}x{" "}
+                            {pickLocalized(locale, item.title || item.name, item.titleAr || item.nameAr, "Dish")}
                             {item.addons && item.addons.length > 0 && (
                               <span className="text-zinc-400 font-normal">
                                 {" "}
-                                (+{item.addons.map((a) => a.nameEn || a.nameAr).join(", ")})
+                                (+
+                                {item.addons
+                                  .map((a) => pickLocalized(locale, a.nameEn, a.nameAr))
+                                  .join(", ")}
+                                )
                               </span>
                             )}
                           </span>
@@ -388,7 +398,7 @@ export default function DeliveryOrdersPage() {
                       ))}
                       {(order.cartItems?.length || 0) > 3 && (
                         <span className="text-[11px] text-zinc-400 block">
-                          +{(order.cartItems?.length || 0) - 3} more item(s)
+                          {t("moreItems", { count: (order.cartItems?.length || 0) - 3 })}
                         </span>
                       )}
                     </div>
@@ -405,7 +415,7 @@ export default function DeliveryOrdersPage() {
                   <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <span className="text-base font-extrabold text-zinc-900 block">
-                        {order.totalOrderPrice?.toLocaleString()} EGP
+                        {order.totalOrderPrice?.toLocaleString()} {currency}
                       </span>
                       <span
                         className={cn(
@@ -414,8 +424,8 @@ export default function DeliveryOrdersPage() {
                         )}
                       >
                         {isCashDue
-                          ? "Cash on Delivery • Collect Cash"
-                          : `${order.paymentMethodType?.toUpperCase()} • Paid`}
+                          ? t("collectCashLabel")
+                          : t("paidLabel", { method: order.paymentMethodType?.toUpperCase() })}
                       </span>
                     </div>
 
@@ -427,7 +437,7 @@ export default function DeliveryOrdersPage() {
                           className="rounded-xl text-xs h-9 gap-1.5 cursor-pointer"
                         >
                           <Eye className="size-3.5" />
-                          Details
+                          {t("details")}
                         </Button>
                       </Link>
 
@@ -438,7 +448,7 @@ export default function DeliveryOrdersPage() {
                           className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs h-9 font-semibold gap-1.5 cursor-pointer"
                         >
                           <CheckCircle2 className="size-3.5" />
-                          Mark Delivered
+                          {t("markDelivered")}
                         </Button>
                       )}
                     </div>
@@ -453,7 +463,7 @@ export default function DeliveryOrdersPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
             <span className="text-xs text-zinc-500">
-              Page {page} of {totalPages} ({totalCount} orders)
+              {tCommon("pageOf", { page, totalPages, total: totalCount })}
             </span>
             <div className="flex items-center gap-2">
               <Button
@@ -463,7 +473,7 @@ export default function DeliveryOrdersPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="rounded-xl text-xs"
               >
-                Previous
+                {tCommon("previous")}
               </Button>
               <Button
                 variant="outline"
@@ -472,7 +482,7 @@ export default function DeliveryOrdersPage() {
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="rounded-xl text-xs"
               >
-                Next
+                {tCommon("next")}
               </Button>
             </div>
           </div>
@@ -485,7 +495,9 @@ export default function DeliveryOrdersPage() {
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
               <h3 className="font-bold text-base text-zinc-900">
-                Complete Delivery #{confirmOrder.orderNumber || confirmOrder._id.slice(-4)}
+                {t("confirmTitle", {
+                  number: confirmOrder.orderNumber || confirmOrder._id.slice(-4),
+                })}
               </h3>
               <button
                 type="button"
@@ -498,18 +510,17 @@ export default function DeliveryOrdersPage() {
 
             <div className="space-y-2 text-xs text-zinc-600">
               <p>
-                Confirm that you have handed this order to{" "}
-                <strong className="text-zinc-900">
-                  {confirmOrder.customer?.name || "the customer"}
-                </strong>
-                .
+                {t("confirmBody", {
+                  customer: confirmOrder.customer?.name || tCommon("roles.user"),
+                })}
               </p>
               {confirmOrder.paymentMethodType === "cash" && !confirmOrder.isPaid && (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold flex items-center gap-2">
                   <Banknote className="size-4 shrink-0" />
                   <span>
-                    Collect {confirmOrder.totalOrderPrice?.toLocaleString()} EGP cash
-                    (will be marked paid automatically).
+                    {t("confirmCashAlert", {
+                      amount: confirmOrder.totalOrderPrice?.toLocaleString() ?? 0,
+                    })}
                   </span>
                 </div>
               )}
@@ -522,7 +533,7 @@ export default function DeliveryOrdersPage() {
                 onClick={() => setConfirmOrder(null)}
                 className="rounded-xl cursor-pointer"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 size="sm"
@@ -533,12 +544,12 @@ export default function DeliveryOrdersPage() {
                 {deliverMutation.isPending ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Confirming...
+                    {t("confirming")}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="size-3.5" />
-                    Confirm Delivered
+                    {t("confirmBtn")}
                   </>
                 )}
               </Button>

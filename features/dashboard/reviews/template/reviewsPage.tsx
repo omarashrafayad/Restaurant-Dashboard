@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
@@ -11,6 +12,10 @@ import { ApiReview, ApiOrderReview } from "../api/reviewApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 
 export default function ReviewsPage() {
+  const locale = useLocale();
+  const t = useTranslations("reviews");
+  const tCommon = useTranslations("common");
+
   const [tab, setTab] = React.useState<"orders" | "products">("orders");
   const [page, setPage] = React.useState(1);
   const [maxRating, setMaxRating] = React.useState<number | undefined>(undefined);
@@ -22,25 +27,25 @@ export default function ReviewsPage() {
   const productColumns: UniTableColumn<ApiReview>[] = [
     {
       id: "customer",
-      header: "CUSTOMER",
+      header: t("table.customer"),
       cell: (_, r) => (
         <span className="font-semibold text-sm text-zinc-900">
-          {r.user?.name || "Customer"}
+          {r.user?.name || tCommon("roles.user")}
         </span>
       ),
     },
     {
       id: "product",
-      header: "DISH",
+      header: t("table.dish"),
       cell: (_, r) => (
         <span className="text-xs text-zinc-600">
-          {r.product?.nameEn || r.product?.title || "Take Five Dish"}
+          {r.product?.nameEn || r.product?.title || "—"}
         </span>
       ),
     },
     {
       id: "rating",
-      header: "RATING",
+      header: t("table.rating"),
       cell: (_, r) => (
         <div className="flex items-center gap-1">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -53,13 +58,13 @@ export default function ReviewsPage() {
               }`}
             />
           ))}
-          <span className="text-xs font-bold text-zinc-700 ml-1.5">{r.ratings}/5</span>
+          <span className="text-xs font-bold text-zinc-700 ms-1.5">{r.ratings}/5</span>
         </div>
       ),
     },
     {
       id: "comment",
-      header: "COMMENT",
+      header: t("table.comment"),
       cell: (_, r) => (
         <p className="text-xs text-zinc-600 line-clamp-2 max-w-sm">
           {r.title || "—"}
@@ -69,13 +74,13 @@ export default function ReviewsPage() {
     {
       id: "actions",
       header: "",
-      className: "w-16 text-right",
+      className: "w-16 text-end",
       cell: (_, r) => (
         <Button
           variant="ghost"
           size="icon"
           onClick={() => {
-            if (confirm("Delete this customer review?")) {
+            if (confirm(t("table.deleteConfirm"))) {
               deleteMutation.mutate(r._id);
             }
           }}
@@ -90,7 +95,7 @@ export default function ReviewsPage() {
   const orderColumns: UniTableColumn<ApiOrderReview>[] = [
     {
       id: "order",
-      header: "ORDER #",
+      header: t("table.order"),
       cell: (_, r) => (
         <span className="font-bold text-sm text-zinc-900">
           #{r.orderNumber || r._id.slice(-4)}
@@ -99,19 +104,21 @@ export default function ReviewsPage() {
     },
     {
       id: "customer",
-      header: "CUSTOMER",
+      header: t("table.customer"),
       cell: (_, r) => (
         <div>
           <span className="font-semibold text-sm text-zinc-900 block">
-            {r.customer?.name || "Customer"}
+            {r.customer?.name || tCommon("roles.user")}
           </span>
-          <span className="text-xs text-zinc-400">{r.customer?.phone || "—"}</span>
+          <span className="text-xs text-zinc-400" dir="ltr">
+            {r.customer?.phone || "—"}
+          </span>
         </div>
       ),
     },
     {
       id: "rating",
-      header: "RATING",
+      header: t("table.rating"),
       cell: (_, r) => (
         <div className="flex items-center gap-1">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -124,7 +131,7 @@ export default function ReviewsPage() {
               }`}
             />
           ))}
-          <span className="text-xs font-bold text-zinc-700 ml-1.5">
+          <span className="text-xs font-bold text-zinc-700 ms-1.5">
             {r.review?.ratings}/5
           </span>
         </div>
@@ -132,7 +139,7 @@ export default function ReviewsPage() {
     },
     {
       id: "comment",
-      header: "COMMENT",
+      header: t("table.comment"),
       cell: (_, r) => (
         <p className="text-xs text-zinc-600 line-clamp-2 max-w-sm">
           {r.review?.comment || "—"}
@@ -141,11 +148,13 @@ export default function ReviewsPage() {
     },
     {
       id: "date",
-      header: "RATED AT",
+      header: t("table.ratedAt"),
       cell: (_, r) => (
         <span className="text-xs text-zinc-500">
           {r.review?.createdAt
-            ? new Date(r.review.createdAt).toLocaleDateString()
+            ? new Date(r.review.createdAt).toLocaleDateString(
+                locale === "ar" ? "ar-EG" : undefined
+              )
             : "—"}
         </span>
       ),
@@ -158,8 +167,8 @@ export default function ReviewsPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Customer Reviews & Ratings"
-        description="Monitor order feedback and dish ratings."
+        title={t("title")}
+        description={t("description")}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -169,11 +178,11 @@ export default function ReviewsPage() {
                 setTab("orders");
                 setPage(1);
               }}
-              className={`rounded-xl text-xs ${
+              className={`rounded-xl text-xs cursor-pointer ${
                 tab === "orders" ? "bg-brand-orange text-white" : ""
               }`}
             >
-              Order Reviews
+              {t("orderReviewsTab")}
             </Button>
             <Button
               variant={tab === "products" ? "default" : "outline"}
@@ -182,11 +191,11 @@ export default function ReviewsPage() {
                 setTab("products");
                 setPage(1);
               }}
-              className={`rounded-xl text-xs ${
+              className={`rounded-xl text-xs cursor-pointer ${
                 tab === "products" ? "bg-brand-orange text-white" : ""
               }`}
             >
-              Dish Reviews
+              {t("dishReviewsTab")}
             </Button>
           </div>
         }
@@ -195,7 +204,7 @@ export default function ReviewsPage() {
       <main className="flex-1 p-6 md:p-8 max-w-7xl w-full space-y-4">
         {tab === "orders" && (
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-600">Filter rating:</span>
+            <span className="text-xs font-semibold text-zinc-600">{t("filterRating")}</span>
             <select
               value={maxRating ?? ""}
               onChange={(e) => {
@@ -204,15 +213,15 @@ export default function ReviewsPage() {
               }}
               className="h-9 px-3 rounded-xl border border-zinc-200 bg-white text-xs"
             >
-              <option value="">All Ratings</option>
-              <option value="2">2 stars & below (Follow-up)</option>
-              <option value="3">3 stars & below</option>
+              <option value="">{t("allRatings")}</option>
+              <option value="2">{t("twoStarsBelow")}</option>
+              <option value="3">{t("threeStarsBelow")}</option>
             </select>
           </div>
         )}
 
         {isLoading ? (
-          <LoadingSpinner title="Loading reviews..." />
+          <LoadingSpinner title={t("loading")} />
         ) : tab === "orders" ? (
           <UniTable
             data={orderRevRes?.items || []}
@@ -224,12 +233,12 @@ export default function ReviewsPage() {
               totalItems: activeRes?.totalCount ?? 0,
               onPageChange: (newPage) => setPage(newPage),
             }}
-            itemLabel="order reviews"
+            itemLabel={t("orderItemLabel")}
             emptyMessage={
               <EmptyState
                 icon={Star}
-                title="No order reviews yet"
-                description="Customer ratings will appear once they rate delivered orders."
+                title={t("table.emptyOrdersTitle")}
+                description={t("table.emptyOrdersDesc")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -245,12 +254,12 @@ export default function ReviewsPage() {
               totalItems: activeRes?.totalCount ?? 0,
               onPageChange: (newPage) => setPage(newPage),
             }}
-            itemLabel="reviews"
+            itemLabel={t("dishItemLabel")}
             emptyMessage={
               <EmptyState
                 icon={Star}
-                title="No dish reviews yet"
-                description="Customer dish reviews will appear here."
+                title={t("table.emptyDishesTitle")}
+                description={t("table.emptyDishesDesc")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"

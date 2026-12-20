@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import { OrderRowActions } from "./OrderRowActions";
 import { ApiOrder } from "../types/order.types";
+import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { ShoppingBag, Clock, CheckCircle2, Truck, XCircle, AlertCircle } from "lucide-react";
 
@@ -22,32 +24,51 @@ export interface OrderTableProps {
   pageSize?: number;
 }
 
-const statusBadgeConfig: Record<string, { label: string; bg: string; text: string; icon: any }> = {
-  pending: { label: "Pending", bg: "bg-amber-50 border-amber-200", text: "text-amber-700", icon: Clock },
-  accepted: { label: "Accepted", bg: "bg-sky-50 border-sky-200", text: "text-sky-700", icon: CheckCircle2 },
-  preparing: { label: "In Kitchen", bg: "bg-purple-50 border-purple-200", text: "text-purple-700", icon: Clock },
-  on_the_way: { label: "On The Way", bg: "bg-indigo-50 border-indigo-200", text: "text-indigo-700", icon: Truck },
-  delivered: { label: "Delivered", bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", icon: CheckCircle2 },
-  rejected: { label: "Rejected", bg: "bg-rose-50 border-rose-200", text: "text-rose-700", icon: XCircle },
-  cancelled: { label: "Cancelled", bg: "bg-zinc-100 border-zinc-200", text: "text-zinc-600", icon: AlertCircle },
+const statusBadgeStyles: Record<string, { bg: string; text: string; icon: any }> = {
+  pending: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700", icon: Clock },
+  accepted: { bg: "bg-sky-50 border-sky-200", text: "text-sky-700", icon: CheckCircle2 },
+  preparing: { bg: "bg-purple-50 border-purple-200", text: "text-purple-700", icon: Clock },
+  on_the_way: { bg: "bg-indigo-50 border-indigo-200", text: "text-indigo-700", icon: Truck },
+  delivered: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", icon: CheckCircle2 },
+  rejected: { bg: "bg-rose-50 border-rose-200", text: "text-rose-700", icon: XCircle },
+  cancelled: { bg: "bg-zinc-100 border-zinc-200", text: "text-zinc-600", icon: AlertCircle },
 };
 
-function formatDate(dateStr?: string) {
-  if (!dateStr) return "Just now";
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "Today";
-  }
-}
-
 export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps) {
+  const locale = useLocale();
+  const t = useTranslations("orders");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
+  const formatDate = React.useCallback(
+    (dateStr?: string) => {
+      if (!dateStr) return tCommon("justNow");
+      try {
+        const d = new Date(dateStr);
+        return d.toLocaleTimeString(locale === "ar" ? "ar-EG" : undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch {
+        return tCommon("today");
+      }
+    },
+    [locale, tCommon]
+  );
+
+  const getStatusLabel = React.useCallback(
+    (status: string) => {
+      const known = ["pending", "accepted", "preparing", "on_the_way", "delivered", "rejected", "cancelled"];
+      return known.includes(status) ? t(`statuses.${status}` as any) : status;
+    },
+    [t]
+  );
+
   const columns = React.useMemo<UniTableColumn<ApiOrder>[]>(
     () => [
       {
         id: "order_number",
-        header: "ORDER #",
+        header: t("table.orderNumber"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <Link
@@ -59,7 +80,8 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-zinc-900 group-hover:text-brand-orange transition-colors">
-                Order #{order.orderNumber || order._id.slice(-4)}
+                {t("table.orderPrefix")}
+                {order.orderNumber || order._id.slice(-4)}
               </span>
               <span className="text-[11px] text-zinc-400">{formatDate(order.createdAt)}</span>
             </div>
@@ -68,14 +90,14 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       },
       {
         id: "customer",
-        header: "CUSTOMER",
+        header: t("table.customer"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
             <span className="text-sm font-semibold text-zinc-800 leading-tight">
-              {order.customer?.name || "Customer"}
+              {order.customer?.name || tCommon("roles.user")}
             </span>
-            <span className="text-xs text-zinc-400 mt-0.5">
+            <span className="text-xs text-zinc-400 mt-0.5" dir="ltr">
               {order.customer?.phone || "—"}
             </span>
           </div>
@@ -83,37 +105,48 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       },
       {
         id: "items",
-        header: "ITEMS",
+        header: t("table.items"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
             <span className="text-sm font-medium text-zinc-700">
-              {order.cartItems?.length || 0} items
+              {t("table.itemsCount", { count: order.cartItems?.length || 0 })}
             </span>
             <span className="text-xs text-zinc-400 line-clamp-1 max-w-[160px]">
-              {order.cartItems?.map((it) => `${it.quantity}x ${it.title || it.name || "Dish"}`).join(", ")}
+              {order.cartItems
+                ?.map(
+                  (it) =>
+                    `${it.quantity}x ${pickLocalized(
+                      locale,
+                      it.title || it.name,
+                      it.titleAr || it.nameAr,
+                      "Dish"
+                    )}`
+                )
+                .join(", ")}
             </span>
           </div>
         ),
       },
       {
         id: "total",
-        header: "TOTAL",
+        header: t("table.total"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
             <span className="text-sm font-bold text-zinc-900">
-              {order.totalOrderPrice} EGP
+              {order.totalOrderPrice} {currency}
             </span>
             <span className="text-[11px] text-zinc-400 uppercase">
-              {order.paymentMethodType} &bull; {order.isPaid ? "Paid" : "Unpaid"}
+              {order.paymentMethodType} &bull;{" "}
+              {order.isPaid ? t("table.paid") : t("table.unpaid")}
             </span>
           </div>
         ),
       },
       {
         id: "zone",
-        header: "ZONE / DRIVER",
+        header: t("table.zoneDriver"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => {
           const driver =
@@ -123,7 +156,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
           return (
             <div className="flex flex-col">
               <span className="text-sm text-zinc-700 font-medium">
-                {order.deliveryZone?.name || order.shippingAddress?.city || "Madinaty"}
+                {pickLocalized(
+                  locale,
+                  order.deliveryZone?.name || order.shippingAddress?.city,
+                  order.deliveryZone?.nameAr || order.shippingAddress?.cityAr,
+                  t("table.directDelivery")
+                )}
               </span>
               {driver ? (
                 <span className="text-xs text-indigo-600 font-medium flex items-center gap-1 mt-0.5">
@@ -132,7 +170,7 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
                 </span>
               ) : (
                 <span className="text-xs text-zinc-400 line-clamp-1 max-w-[140px]">
-                  {order.shippingAddress?.details || "Direct Delivery"}
+                  {order.shippingAddress?.details || t("table.directDelivery")}
                 </span>
               )}
             </div>
@@ -141,11 +179,10 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       },
       {
         id: "status",
-        header: "STATUS",
+        header: t("table.status"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => {
-          const config = statusBadgeConfig[order.status] || {
-            label: order.status,
+          const config = statusBadgeStyles[order.status] || {
             bg: "bg-zinc-50 border-zinc-200",
             text: "text-zinc-600",
             icon: Clock,
@@ -161,7 +198,7 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
               )}
             >
               <Icon className="size-3" />
-              {config.label}
+              {getStatusLabel(order.status)}
             </span>
           );
         },
@@ -169,11 +206,11 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "actions",
         header: "",
-        className: "w-44 text-right",
+        className: "w-44 text-end",
         cell: (_, order) => <OrderRowActions order={order} />,
       },
     ],
-    []
+    [t, tCommon, currency, locale, formatDate, getStatusLabel]
   );
 
   return (
@@ -184,12 +221,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
         enablePagination={false}
         serverPagination={serverPagination}
         pageSize={pageSize}
-        itemLabel="orders"
+        itemLabel={t("itemLabel")}
         emptyMessage={
           <EmptyState
             icon={ShoppingBag}
-            title="No orders found"
-            description="No customer orders matching the current filter."
+            title={t("table.emptyTitle")}
+            description={t("table.emptyDescription")}
           />
         }
         className="rounded-2xl border-zinc-200/80 shadow-2xs"

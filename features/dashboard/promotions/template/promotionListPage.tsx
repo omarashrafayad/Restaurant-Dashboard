@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
@@ -19,11 +20,14 @@ import { useCategories } from "@/features/dashboard/categories/hooks/useCategori
 import { useProducts } from "@/features/dashboard/products/hooks/useProducts";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { pickLocalized } from "@/i18n/config";
 import { resolveImageUrl } from "@/lib/utils";
 
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export default function PromotionListPage() {
+  const locale = useLocale();
+  const t = useTranslations("promotions");
+  const tCommon = useTranslations("common");
+
   const [showModal, setShowModal] = React.useState(false);
   const [editingPromo, setEditingPromo] = React.useState<ApiPromotion | null>(null);
   const [showQuickModal, setShowQuickModal] = React.useState(false);
@@ -46,7 +50,6 @@ export default function PromotionListPage() {
   const [bannerFile, setBannerFile] = React.useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = React.useState<string | undefined>(undefined);
 
-  // Quick discount modal state
   const [quickPercentage, setQuickPercentage] = React.useState(15);
   const [quickTarget, setQuickTarget] = React.useState<"all" | "category" | "products">("all");
   const [quickCategoryId, setQuickCategoryId] = React.useState("");
@@ -185,18 +188,26 @@ export default function PromotionListPage() {
     );
   };
 
+  const targetLabel = (tgt?: string) => {
+    if (tgt === "category") return t("targets.category");
+    if (tgt === "products") return t("targets.products");
+    return t("targets.all");
+  };
+
   const columns: UniTableColumn<ApiPromotion>[] = [
     {
       id: "title",
-      header: "PROMOTION OFFER",
+      header: t("table.offer"),
       cell: (_, p) => {
         const bannerUrl = resolveImageUrl(p.banner);
+        const primary = pickLocalized(locale, p.titleEn || p.title, p.titleAr, "Offer");
+        const secondary = locale === "ar" ? p.titleEn || p.title : p.titleAr;
         return (
           <div className="flex items-center gap-2.5">
             {bannerUrl ? (
               <img
                 src={bannerUrl}
-                alt={p.titleEn || p.title || "Banner"}
+                alt={primary}
                 className="size-10 rounded-lg object-cover border border-zinc-200 shrink-0"
               />
             ) : (
@@ -205,11 +216,10 @@ export default function PromotionListPage() {
               </div>
             )}
             <div>
-              <span className="font-bold text-sm text-zinc-900 block">
-                {p.titleEn || p.title}
-              </span>
+              <span className="font-bold text-sm text-zinc-900 block">{primary}</span>
               <span className="text-xs text-zinc-400">
-                {p.titleAr ? `${p.titleAr} • ` : ""}Target: {p.target || "all"}
+                {secondary && secondary !== primary ? `${secondary} • ` : ""}
+                {t("table.targetPrefix", { target: targetLabel(p.target) })}
               </span>
             </div>
           </div>
@@ -218,23 +228,23 @@ export default function PromotionListPage() {
     },
     {
       id: "discount",
-      header: "DISCOUNT",
+      header: t("table.discount"),
       cell: (_, p) => (
         <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-          {p.discountPercentage}% OFF
+          {t("table.percentOff", { percent: p.discountPercentage })}
         </span>
       ),
     },
     {
       id: "schedule",
-      header: "SCHEDULE",
+      header: t("table.schedule"),
       cell: (_, p) => (
         <div className="text-xs text-zinc-500">
           {p.daysOfWeek?.length
-            ? p.daysOfWeek.map((d) => DAY_LABELS[d]).join(", ")
-            : "Every day"}
+            ? p.daysOfWeek.map((d) => tCommon(`daysShort.${d}` as any)).join(", ")
+            : t("table.everyDay")}
           {p.startTime && p.endTime && (
-            <span className="block text-[11px] text-zinc-400">
+            <span className="block text-[11px] text-zinc-400" dir="ltr">
               {p.startTime} - {p.endTime}
             </span>
           )}
@@ -243,7 +253,7 @@ export default function PromotionListPage() {
     },
     {
       id: "status",
-      header: "STATUS",
+      header: t("table.status"),
       cell: (_, p) => {
         const running = p.isRunning ?? p.isActive !== false;
         return (
@@ -254,7 +264,11 @@ export default function PromotionListPage() {
                 : "bg-zinc-100 text-zinc-600 border-zinc-200"
             }`}
           >
-            {p.isActive === false ? "Paused" : p.isRunning ? "Running Now" : "Scheduled"}
+            {p.isActive === false
+              ? t("table.paused")
+              : p.isRunning
+              ? t("table.runningNow")
+              : t("table.scheduled")}
           </span>
         );
       },
@@ -262,7 +276,7 @@ export default function PromotionListPage() {
     {
       id: "actions",
       header: "",
-      className: "w-24 text-right",
+      className: "w-24 text-end",
       cell: (_, p) => (
         <div className="flex items-center gap-1 justify-end">
           <Button
@@ -277,7 +291,8 @@ export default function PromotionListPage() {
             variant="ghost"
             size="icon"
             onClick={() => {
-              if (confirm(`Remove promotion "${p.titleEn || p.title}"?`)) {
+              const name = pickLocalized(locale, p.titleEn || p.title, p.titleAr);
+              if (confirm(t("table.deleteConfirm", { name }))) {
                 deleteMutation.mutate(p._id);
               }
             }}
@@ -295,8 +310,8 @@ export default function PromotionListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Promotions & Scheduled Deals"
-        description="Run automated discounts across the Take Five menu, categories, or specific dishes."
+        title={t("title")}
+        description={t("description")}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -305,14 +320,14 @@ export default function PromotionListPage() {
               className="rounded-xl h-10 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-amber-300 text-amber-700 hover:bg-amber-50"
             >
               <Zap className="size-4" />
-              Quick Menu Discount
+              {t("quickDiscount")}
             </Button>
             <Button
               onClick={handleOpenAdd}
               className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
             >
               <Plus className="size-4 stroke-[2.5]" />
-              New Offer
+              {t("newOffer")}
             </Button>
           </div>
         }
@@ -320,18 +335,18 @@ export default function PromotionListPage() {
 
       <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
-          <LoadingSpinner title="Loading promotions..." />
+          <LoadingSpinner title={t("loading")} />
         ) : (
           <UniTable
             data={promotions}
             columns={columns}
             enablePagination={false}
-            itemLabel="promotions"
+            itemLabel={t("itemLabel")}
             emptyMessage={
               <EmptyState
                 icon={Percent}
-                title="No active promotions"
-                description="Launch happy hours, weekend deals, or menu-wide discounts."
+                title={t("table.emptyTitle")}
+                description={t("table.emptyDescription")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -344,7 +359,7 @@ export default function PromotionListPage() {
             <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                 <h3 className="font-bold text-base text-zinc-900">
-                  {editingPromo ? "Edit Promotion Offer" : "Create Promotion Offer"}
+                  {editingPromo ? t("modal.editTitle") : t("modal.createTitle")}
                 </h3>
                 <button
                   type="button"
@@ -359,10 +374,10 @@ export default function PromotionListPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Title (English) *
+                      {t("modal.titleEn")}
                     </label>
                     <Input
-                      placeholder="e.g., Friday Happy Hour 20% Off"
+                      placeholder={t("modal.titleEnPlaceholder")}
                       value={titleEn}
                       onChange={(e) => setTitleEn(e.target.value)}
                       className="h-10 rounded-xl"
@@ -370,10 +385,10 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Title (Arabic)
+                      {t("modal.titleAr")}
                     </label>
                     <Input
-                      placeholder="مثال: عرض الجمعة خصم 20%"
+                      placeholder={t("modal.titleArPlaceholder")}
                       value={titleAr}
                       onChange={(e) => setTitleAr(e.target.value)}
                       className="h-10 rounded-xl"
@@ -384,10 +399,10 @@ export default function PromotionListPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Description (English)
+                      {t("modal.descEn")}
                     </label>
                     <Input
-                      placeholder="Offer details in English"
+                      placeholder={t("modal.descEnPlaceholder")}
                       value={descriptionEn}
                       onChange={(e) => setDescriptionEn(e.target.value)}
                       className="h-10 rounded-xl"
@@ -395,10 +410,10 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Description (Arabic)
+                      {t("modal.descAr")}
                     </label>
                     <Input
-                      placeholder="تفاصيل العرض بالعربي"
+                      placeholder={t("modal.descArPlaceholder")}
                       value={descriptionAr}
                       onChange={(e) => setDescriptionAr(e.target.value)}
                       className="h-10 rounded-xl"
@@ -409,7 +424,7 @@ export default function PromotionListPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Discount Percentage (1-90%) *
+                      {t("modal.discountPercent")}
                     </label>
                     <Input
                       type="number"
@@ -422,7 +437,7 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Target Scope
+                      {t("modal.targetScope")}
                     </label>
                     <select
                       value={target}
@@ -431,9 +446,9 @@ export default function PromotionListPage() {
                       }
                       className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
                     >
-                      <option value="all">Whole Menu</option>
-                      <option value="category">Specific Categories</option>
-                      <option value="products">Specific Products</option>
+                      <option value="all">{t("targets.all")}</option>
+                      <option value="category">{t("targets.category")}</option>
+                      <option value="products">{t("targets.products")}</option>
                     </select>
                   </div>
                 </div>
@@ -441,7 +456,7 @@ export default function PromotionListPage() {
                 {target === "category" && (
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                      Select Categories *
+                      {t("modal.selectCategories")}
                     </label>
                     <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-zinc-200 rounded-xl">
                       {categories.map((c) => {
@@ -459,7 +474,7 @@ export default function PromotionListPage() {
                                 : "bg-zinc-50 border-zinc-200 text-zinc-600"
                             }`}
                           >
-                            {c.nameEn || c.name}
+                            {pickLocalized(locale, c.nameEn || c.name, c.nameAr)}
                           </button>
                         );
                       })}
@@ -470,7 +485,7 @@ export default function PromotionListPage() {
                 {target === "products" && (
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                      Select Products *
+                      {t("modal.selectProducts")}
                     </label>
                     <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 border border-zinc-200 rounded-xl">
                       {products.map((pr) => {
@@ -488,7 +503,7 @@ export default function PromotionListPage() {
                                 : "bg-zinc-50 border-zinc-200 text-zinc-600"
                             }`}
                           >
-                            {pr.nameEn || pr.title}
+                            {pickLocalized(locale, pr.nameEn || pr.title, pr.nameAr || pr.titleAr)}
                           </button>
                         );
                       })}
@@ -498,14 +513,14 @@ export default function PromotionListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                    Days of Week (empty = every day)
+                    {t("modal.daysOfWeek")}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
-                    {DAY_LABELS.map((label, dayIdx) => {
+                    {[0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
                       const active = daysOfWeek.includes(dayIdx);
                       return (
                         <button
-                          key={label}
+                          key={dayIdx}
                           type="button"
                           onClick={() => toggleItem(daysOfWeek, dayIdx, setDaysOfWeek)}
                           className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
@@ -514,7 +529,7 @@ export default function PromotionListPage() {
                               : "bg-zinc-50 border-zinc-200 text-zinc-600"
                           }`}
                         >
-                          {label}
+                          {tCommon(`daysShort.${dayIdx}` as any)}
                         </button>
                       );
                     })}
@@ -524,7 +539,7 @@ export default function PromotionListPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Start Time
+                      {t("modal.startTime")}
                     </label>
                     <Input
                       type="time"
@@ -535,7 +550,7 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      End Time
+                      {t("modal.endTime")}
                     </label>
                     <Input
                       type="time"
@@ -546,7 +561,7 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Start Date
+                      {t("modal.startDate")}
                     </label>
                     <Input
                       type="date"
@@ -557,7 +572,7 @@ export default function PromotionListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      End Date
+                      {t("modal.endDate")}
                     </label>
                     <Input
                       type="date"
@@ -570,7 +585,7 @@ export default function PromotionListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                    Banner Image (Optional)
+                    {t("modal.bannerImage")}
                   </label>
                   <div className="flex items-center gap-3">
                     {bannerPreview && (
@@ -582,7 +597,7 @@ export default function PromotionListPage() {
                     )}
                     <label className="flex-1 flex items-center justify-center gap-2 h-11 px-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer">
                       <Upload className="size-4 text-zinc-400" />
-                      <span>{bannerFile ? bannerFile.name : "Upload banner image"}</span>
+                      <span>{bannerFile ? bannerFile.name : t("modal.uploadBanner")}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -606,7 +621,7 @@ export default function PromotionListPage() {
                       onChange={(e) => setIsActive(e.target.checked)}
                       className="size-4 rounded"
                     />
-                    Active
+                    {t("modal.activeCheckbox")}
                   </label>
                   <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
                     <input
@@ -615,7 +630,7 @@ export default function PromotionListPage() {
                       onChange={(e) => setNotifyCustomers(e.target.checked)}
                       className="size-4 rounded"
                     />
-                    Notify customers when deal starts
+                    {t("modal.notifyCheckbox")}
                   </label>
                 </div>
               </div>
@@ -627,7 +642,7 @@ export default function PromotionListPage() {
                   onClick={() => setShowModal(false)}
                   className="rounded-xl"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -636,10 +651,10 @@ export default function PromotionListPage() {
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                 >
                   {isSaving
-                    ? "Saving..."
+                    ? tCommon("saving")
                     : editingPromo
-                    ? "Save Changes"
-                    : "Launch Deal"}
+                    ? tCommon("saveChanges")
+                    : t("modal.launchDeal")}
                 </Button>
               </div>
             </div>
@@ -652,15 +667,13 @@ export default function PromotionListPage() {
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
               <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                 <Zap className="size-4 text-amber-500" />
-                Quick Instant Menu Discount
+                {t("quickModal.title")}
               </h3>
-              <p className="text-xs text-zinc-500">
-                Instantly apply or remove a percentage discount on the whole menu or a category.
-              </p>
+              <p className="text-xs text-zinc-500">{t("quickModal.description")}</p>
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Target
+                    {t("quickModal.target")}
                   </label>
                   <select
                     value={quickTarget}
@@ -669,25 +682,25 @@ export default function PromotionListPage() {
                     }
                     className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
                   >
-                    <option value="all">Whole Menu</option>
-                    <option value="category">Specific Category</option>
+                    <option value="all">{t("targets.all")}</option>
+                    <option value="category">{t("targets.categorySingle")}</option>
                   </select>
                 </div>
 
                 {quickTarget === "category" && (
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Category *
+                      {t("quickModal.category")}
                     </label>
                     <select
                       value={quickCategoryId}
                       onChange={(e) => setQuickCategoryId(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
                     >
-                      <option value="">Select category</option>
+                      <option value="">{t("quickModal.selectCategory")}</option>
                       {categories.map((c) => (
                         <option key={c._id} value={c._id}>
-                          {c.nameEn || c.name}
+                          {pickLocalized(locale, c.nameEn || c.name, c.nameAr)}
                         </option>
                       ))}
                     </select>
@@ -696,10 +709,10 @@ export default function PromotionListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Offer Label (optional)
+                    {t("quickModal.offerLabel")}
                   </label>
                   <Input
-                    placeholder="e.g., Today's Flash Deal"
+                    placeholder={t("quickModal.offerLabelPlaceholder")}
                     value={quickTitle}
                     onChange={(e) => setQuickTitle(e.target.value)}
                     className="h-10 rounded-xl"
@@ -708,7 +721,7 @@ export default function PromotionListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Discount Percentage (1-90%)
+                    {t("quickModal.discountPercent")}
                   </label>
                   <Input
                     type="number"
@@ -731,7 +744,7 @@ export default function PromotionListPage() {
                   }
                   className="rounded-xl text-red-600 hover:bg-red-50"
                 >
-                  Remove Discounts
+                  {t("quickModal.removeDiscounts")}
                 </Button>
                 <div className="flex gap-2">
                   <Button
@@ -740,7 +753,7 @@ export default function PromotionListPage() {
                     onClick={() => setShowQuickModal(false)}
                     className="rounded-xl"
                   >
-                    Cancel
+                    {tCommon("cancel")}
                   </Button>
                   <Button
                     size="sm"
@@ -751,7 +764,7 @@ export default function PromotionListPage() {
                     }
                     className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                   >
-                    Apply Discount
+                    {t("quickModal.applyDiscount")}
                   </Button>
                 </div>
               </div>

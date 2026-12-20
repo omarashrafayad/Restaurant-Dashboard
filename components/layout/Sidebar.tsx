@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   LayoutGrid,
   ShoppingBag,
@@ -26,6 +27,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const t = useTranslations("nav");
   const user = useAuthStore((s) => s.user);
   const role = user?.role?.toLowerCase();
   const isDelivery = role === "delivery";
@@ -56,8 +58,12 @@ export function Sidebar() {
     isUsersRoute || false
   );
 
+  const activeLinkClass =
+    "bg-[#FFF9F2] text-[#D97706] font-semibold border-s-2 border-[#FFB543] ps-2.5 shadow-2xs";
+  const inactiveLinkClass = "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50";
+
   return (
-    <aside className="hidden md:flex w-64 min-w-[16rem] h-screen sticky top-0 flex-col justify-between bg-white border-r border-zinc-200/80 px-4 py-5 select-none z-30 overflow-y-auto">
+    <aside className="hidden md:flex w-64 min-w-[16rem] h-screen sticky top-0 flex-col justify-between bg-white border-e border-zinc-200/80 px-4 py-5 select-none z-30 overflow-y-auto">
       {/* Top: Brand Logo */}
       <div className="flex flex-col gap-6">
         <Link
@@ -67,16 +73,16 @@ export function Sidebar() {
           <div className="size-11 flex items-center bg-transparent justify-center shrink-0">
             <img
               src="/take-five-logo.jpg"
-              alt="Take Five Logo"
+              alt={t("brandName")}
               className="w-full h-full object-contain rounded-xl shadow-2xs group-hover:scale-105 transition-transform"
             />
           </div>
           <div className="flex flex-col">
             <span className="font-extrabold text-base text-zinc-900 tracking-tight leading-tight">
-              Take Five
+              {t("brandName")}
             </span>
             <span className="text-xs text-brand-orange font-medium">
-              {isDelivery ? "Delivery Portal" : "Restaurant Admin"}
+              {isDelivery ? t("deliveryPortal") : t("restaurantAdmin")}
             </span>
           </div>
         </Link>
@@ -85,16 +91,14 @@ export function Sidebar() {
         {isDelivery ? (
           <div>
             <div className="px-3 mb-2 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-              DELIVERY DRIVER
+              {t("sections.deliveryDriver")}
             </div>
             <nav className="flex flex-col gap-1">
               <Link
                 href="/delivery"
                 className={cn(
                   "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                  isDeliveryRoute
-                    ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                  isDeliveryRoute ? activeLinkClass : inactiveLinkClass
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -106,10 +110,10 @@ export function Sidebar() {
                         : "text-zinc-400 group-hover:text-zinc-600"
                     )}
                   />
-                  <span>My Deliveries</span>
+                  <span>{t("myDeliveries")}</span>
                 </div>
                 <span className="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-                  Live
+                  {t("live")}
                 </span>
               </Link>
 
@@ -117,9 +121,7 @@ export function Sidebar() {
                 href="/notifications"
                 className={cn(
                   "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                  isNotificationsActive
-                    ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                  isNotificationsActive ? activeLinkClass : inactiveLinkClass
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -131,7 +133,7 @@ export function Sidebar() {
                         : "text-zinc-400 group-hover:text-zinc-600"
                     )}
                   />
-                  <span>Notifications</span>
+                  <span>{t("notificationsShort")}</span>
                 </div>
               </Link>
             </nav>
@@ -139,7 +141,7 @@ export function Sidebar() {
         ) : (
           <div>
             <div className="px-3 mb-2 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-              MAIN
+              {t("sections.main")}
             </div>
             <nav className="flex flex-col gap-1">
               {/* Overview */}
@@ -147,9 +149,7 @@ export function Sidebar() {
                 href="/overview"
                 className={cn(
                   "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                  isOverviewActive
-                    ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                  isOverviewActive ? activeLinkClass : inactiveLinkClass
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ export function Sidebar() {
                         : "text-zinc-400 group-hover:text-zinc-600"
                     )}
                   />
-                  <span>Overview</span>
+                  <span>{t("overview")}</span>
                 </div>
               </Link>
 
@@ -170,9 +170,7 @@ export function Sidebar() {
                 href="/orders"
                 className={cn(
                   "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                  isOrdersActive
-                    ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                    : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                  isOrdersActive ? activeLinkClass : inactiveLinkClass
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -184,17 +182,17 @@ export function Sidebar() {
                         : "text-zinc-400 group-hover:text-zinc-600"
                     )}
                   />
-                  <span>Orders</span>
+                  <span>{t("orders")}</span>
                 </div>
                 <span className="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-                  Live
+                  {t("live")}
                 </span>
               </Link>
 
               {/* Menu & Catalog Group */}
               <div className="flex flex-col gap-1 mt-2">
                 <div className="px-3 mb-1 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-                  MENU &amp; CATALOG
+                  {t("sections.menuCatalog")}
                 </div>
 
                 {/* Products Submenu */}
@@ -203,10 +201,10 @@ export function Sidebar() {
                     type="button"
                     onClick={() => setProductsExpanded(!productsExpanded)}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group text-left cursor-pointer",
+                      "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group text-start cursor-pointer",
                       isProductsRoute
                         ? "text-zinc-900 font-semibold bg-zinc-50/80"
-                        : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                        : inactiveLinkClass
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -218,38 +216,38 @@ export function Sidebar() {
                             : "text-zinc-400 group-hover:text-zinc-600"
                         )}
                       />
-                      <span>Products</span>
+                      <span>{t("products")}</span>
                     </div>
                     {productsExpanded ? (
                       <ChevronDown className="size-4 text-zinc-600" />
                     ) : (
-                      <ChevronRight className="size-4 text-zinc-400 group-hover:text-zinc-500" />
+                      <ChevronRight className="size-4 text-zinc-400 group-hover:text-zinc-500 rtl:rotate-180" />
                     )}
                   </button>
 
                   {productsExpanded && (
-                    <div className="flex flex-col gap-1 pl-4 pr-1 mt-0.5">
+                    <div className="flex flex-col gap-1 ps-4 pe-1 mt-0.5">
                       <Link
                         href="/products"
                         className={cn(
                           "flex items-center px-3 py-2 rounded-xl text-xs font-medium transition-all",
                           pathname === "/products"
-                            ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
+                            ? activeLinkClass
                             : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
                         )}
                       >
-                        All Products
+                        {t("allProducts")}
                       </Link>
                       <Link
                         href="/products/add"
                         className={cn(
                           "flex items-center px-3 py-2 rounded-xl text-xs font-medium transition-all",
                           pathname === "/products/add"
-                            ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
+                            ? activeLinkClass
                             : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
                         )}
                       >
-                        Add Product
+                        {t("addProduct")}
                       </Link>
                     </div>
                   )}
@@ -260,9 +258,7 @@ export function Sidebar() {
                   href="/categories"
                   className={cn(
                     "flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all group",
-                    isCategoriesRoute
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isCategoriesRoute ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -274,7 +270,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Categories</span>
+                    <span>{t("categories")}</span>
                   </div>
                 </Link>
 
@@ -283,9 +279,7 @@ export function Sidebar() {
                   href="/addons"
                   className={cn(
                     "flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all group",
-                    isAddonsRoute
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isAddonsRoute ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -297,7 +291,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Addons &amp; Extras</span>
+                    <span>{t("addons")}</span>
                   </div>
                 </Link>
               </div>
@@ -305,7 +299,7 @@ export function Sidebar() {
               {/* Marketing Section */}
               <div className="flex flex-col gap-1 mt-2">
                 <div className="px-3 mb-1 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-                  MARKETING
+                  {t("sections.marketing")}
                 </div>
 
                 {/* Promotions */}
@@ -313,9 +307,7 @@ export function Sidebar() {
                   href="/promotions"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isPromotionsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isPromotionsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -327,7 +319,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Promotions &amp; Deals</span>
+                    <span>{t("promotions")}</span>
                   </div>
                 </Link>
 
@@ -336,9 +328,7 @@ export function Sidebar() {
                   href="/coupons"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isCouponsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isCouponsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -350,7 +340,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Coupons</span>
+                    <span>{t("coupons")}</span>
                   </div>
                 </Link>
               </div>
@@ -358,7 +348,7 @@ export function Sidebar() {
               {/* Operations Section */}
               <div className="flex flex-col gap-1 mt-2">
                 <div className="px-3 mb-1 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-                  OPERATIONS
+                  {t("sections.operations")}
                 </div>
 
                 {/* Delivery Zones */}
@@ -366,9 +356,7 @@ export function Sidebar() {
                   href="/delivery-zones"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isDeliveryZonesActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isDeliveryZonesActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -380,7 +368,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Delivery Zones</span>
+                    <span>{t("deliveryZones")}</span>
                   </div>
                 </Link>
 
@@ -389,9 +377,7 @@ export function Sidebar() {
                   href="/reviews"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isReviewsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isReviewsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -403,7 +389,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Customer Reviews</span>
+                    <span>{t("reviews")}</span>
                   </div>
                 </Link>
 
@@ -412,9 +398,7 @@ export function Sidebar() {
                   href="/notifications"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isNotificationsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isNotificationsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -426,7 +410,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Broadcast &amp; Inbox</span>
+                    <span>{t("notifications")}</span>
                   </div>
                 </Link>
               </div>
@@ -434,7 +418,7 @@ export function Sidebar() {
               {/* Management Section */}
               <div className="flex flex-col gap-1 mt-2">
                 <div className="px-3 mb-1 text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
-                  MANAGEMENT
+                  {t("sections.management")}
                 </div>
 
                 {/* Reports */}
@@ -442,9 +426,7 @@ export function Sidebar() {
                   href="/reports"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isReportsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isReportsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -456,7 +438,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Sales &amp; Reports</span>
+                    <span>{t("reports")}</span>
                   </div>
                 </Link>
 
@@ -466,10 +448,10 @@ export function Sidebar() {
                     type="button"
                     onClick={() => setUsersExpanded(!usersExpanded)}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group text-left cursor-pointer",
+                      "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group text-start cursor-pointer",
                       isUsersRoute
                         ? "text-zinc-900 font-semibold bg-zinc-50/80"
-                        : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                        : inactiveLinkClass
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -481,27 +463,27 @@ export function Sidebar() {
                             : "text-zinc-400 group-hover:text-zinc-600"
                         )}
                       />
-                      <span>Users &amp; Drivers</span>
+                      <span>{t("users")}</span>
                     </div>
                     {usersExpanded ? (
                       <ChevronDown className="size-4 text-zinc-600" />
                     ) : (
-                      <ChevronRight className="size-4 text-zinc-400 group-hover:text-zinc-500" />
+                      <ChevronRight className="size-4 text-zinc-400 group-hover:text-zinc-500 rtl:rotate-180" />
                     )}
                   </button>
 
                   {usersExpanded && (
-                    <div className="flex flex-col gap-1 pl-4 pr-1 mt-0.5">
+                    <div className="flex flex-col gap-1 ps-4 pe-1 mt-0.5">
                       <Link
                         href="/users"
                         className={cn(
                           "flex items-center px-3 py-2 rounded-xl text-xs font-medium transition-all",
                           pathname === "/users"
-                            ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
+                            ? activeLinkClass
                             : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
                         )}
                       >
-                        All Accounts
+                        {t("allAccounts")}
                       </Link>
                       {isAdmin && (
                         <Link
@@ -509,11 +491,11 @@ export function Sidebar() {
                           className={cn(
                             "flex items-center px-3 py-2 rounded-xl text-xs font-medium transition-all",
                             pathname === "/users/add"
-                              ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
+                              ? activeLinkClass
                               : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
                           )}
                         >
-                          Add Staff / Driver
+                          {t("addStaffDriver")}
                         </Link>
                       )}
                     </div>
@@ -525,9 +507,7 @@ export function Sidebar() {
                   href="/settings"
                   className={cn(
                     "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group",
-                    isSettingsActive
-                      ? "bg-[#FFF9F2] text-[#D97706] font-semibold border-l-2 border-[#FFB543] pl-2.5 shadow-2xs"
-                      : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50"
+                    isSettingsActive ? activeLinkClass : inactiveLinkClass
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -539,7 +519,7 @@ export function Sidebar() {
                           : "text-zinc-400 group-hover:text-zinc-600"
                       )}
                     />
-                    <span>Restaurant Settings</span>
+                    <span>{t("settings")}</span>
                   </div>
                 </Link>
               </div>
@@ -553,7 +533,7 @@ export function Sidebar() {
         <div className="flex items-center gap-2">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
           <span className="text-xs font-semibold text-zinc-700">
-            {isDelivery ? "Driver Online" : "Kitchen Online"}
+            {isDelivery ? t("driverOnline") : t("kitchenOnline")}
           </span>
         </div>
         <span className="text-[11px] text-zinc-400 font-medium">v1.1.0</span>

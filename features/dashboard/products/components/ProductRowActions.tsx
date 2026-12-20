@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Pencil, Trash2, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDeleteProduct, useUpdateProduct } from "../hooks/useProducts";
 import { ApiProduct } from "../types/product.types";
+import { pickLocalized } from "@/i18n/config";
 
 export function ProductRowActions({ product }: { product: ApiProduct }) {
+  const locale = useLocale();
+  const t = useTranslations("products.table");
+  const tCommon = useTranslations("common");
   const deleteMutation = useDeleteProduct();
   const updateMutation = useUpdateProduct();
 
@@ -18,8 +23,13 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
   };
 
   const handleDelete = () => {
-    const label = product.nameEn || product.title || "this product";
-    if (confirm(`Remove "${label}" from the menu?`)) {
+    const label = pickLocalized(
+      locale,
+      product.nameEn || product.title,
+      product.nameAr || product.titleAr,
+      "this product"
+    );
+    if (confirm(t("deleteConfirm", { name: label }))) {
       deleteMutation.mutate(product._id);
     }
   };
@@ -37,7 +47,7 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
             ? "text-emerald-600 hover:bg-emerald-50"
             : "text-zinc-400 hover:bg-zinc-100"
         } cursor-pointer`}
-        title={isAvailable ? "Pause Dish (Out of stock)" : "Activate Dish"}
+        title={isAvailable ? t("pauseDish") : t("activateDish")}
       >
         <Power className="size-4" />
       </Button>
@@ -47,7 +57,7 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
           variant="ghost"
           size="icon"
           className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
-          title="Edit Product"
+          title={t("editProduct")}
         >
           <Pencil className="size-4" />
         </Button>
@@ -59,7 +69,7 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
         onClick={handleDelete}
         disabled={deleteMutation.isPending}
         className="size-8 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-        title="Delete"
+        title={tCommon("delete")}
       >
         <Trash2 className="size-4" />
       </Button>

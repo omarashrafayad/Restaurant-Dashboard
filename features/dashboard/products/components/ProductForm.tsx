@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2, Save, Upload, X, ImagePlus, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -13,6 +14,7 @@ import { createProductSchema, CreateProductFormData } from "../schema/product.sc
 import { ApiProduct } from "../types/product.types";
 import { useCategories } from "@/features/dashboard/categories/hooks/useCategories";
 import { useAddons } from "@/features/dashboard/addons/hooks/useAddons";
+import { pickLocalized } from "@/i18n/config";
 import { resolveImageUrl } from "@/lib/utils";
 
 interface ProductFormProps {
@@ -42,6 +44,10 @@ export function ProductForm({
   onCancel,
 }: ProductFormProps) {
   const isEditing = !!initialProduct;
+  const locale = useLocale();
+  const t = useTranslations("products.form");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
 
   const { data: categoriesRes, isLoading: isCategoriesLoading } = useCategories();
   const { data: addonsRes, isLoading: isAddonsLoading } = useAddons({
@@ -184,7 +190,7 @@ export function ProductForm({
   };
 
   const categoryOptions = categories.map((c) => ({
-    label: c.nameEn || c.name || "Category",
+    label: pickLocalized(locale, c.nameEn || c.name, c.nameAr, "Category"),
     value: c._id,
   }));
 
@@ -200,15 +206,15 @@ export function ProductForm({
           <UniInput
             control={form.control}
             name="nameEn"
-            label="Product Name (English)"
-            placeholder="e.g., Take Five Classic Burger"
+            label={t("nameEn")}
+            placeholder={t("nameEnPlaceholder")}
             required
           />
           <UniInput
             control={form.control}
             name="nameAr"
-            label="Product Name (Arabic)"
-            placeholder="e.g., برجر كلاسيك تيك فايف"
+            label={t("nameAr")}
+            placeholder={t("nameArPlaceholder")}
           />
         </div>
 
@@ -217,8 +223,8 @@ export function ProductForm({
           <UniSelect
             control={form.control}
             name="category"
-            label="Category"
-            placeholder="Select dish category"
+            label={t("category")}
+            placeholder={t("categoryPlaceholder")}
             options={categoryOptions}
             isLoading={isCategoriesLoading}
             required
@@ -226,7 +232,7 @@ export function ProductForm({
 
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              Regular Price (EGP) *
+              {t("regularPrice")}
             </label>
             <input
               type="number"
@@ -244,13 +250,13 @@ export function ProductForm({
 
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              Discount Price (EGP)
+              {t("discountPrice")}
             </label>
             <input
               type="number"
               min="0"
               step="0.5"
-              placeholder="Optional permanent sale price"
+              placeholder={t("discountPricePlaceholder")}
               className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
               {...form.register("priceAfterDiscount")}
             />
@@ -267,21 +273,19 @@ export function ProductForm({
           <div className="flex items-center justify-between mb-2">
             <label className="text-xs font-semibold text-zinc-700 flex items-center gap-1.5">
               <PlusCircle className="size-3.5 text-brand-orange" />
-              Available Addons / Extras (Optional)
+              {t("addonsLabel")}
             </label>
             <Link
               href="/addons"
               className="text-[11px] font-semibold text-brand-orange hover:underline"
             >
-              Manage Addons
+              {t("manageAddons")}
             </Link>
           </div>
           {isAddonsLoading ? (
-            <span className="text-xs text-zinc-400">Loading addons...</span>
+            <span className="text-xs text-zinc-400">{t("loadingAddons")}</span>
           ) : addons.length === 0 ? (
-            <span className="text-xs text-zinc-400">
-              No addons configured yet. Add extras in the Addons page first.
-            </span>
+            <span className="text-xs text-zinc-400">{t("noAddonsYet")}</span>
           ) : (
             <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-zinc-200/80 bg-zinc-50/40">
               {addons.map((addon) => {
@@ -297,10 +301,12 @@ export function ProductForm({
                         : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100"
                     }`}
                   >
-                    <span>{addon.nameEn}</span>
-                    <span className="text-[11px] opacity-75">+{addon.price} EGP</span>
+                    <span>{pickLocalized(locale, addon.nameEn, addon.nameAr)}</span>
+                    <span className="text-[11px] opacity-75">
+                      +{addon.price} {currency}
+                    </span>
                     {!addon.isAvailable && (
-                      <span className="text-[10px] text-zinc-400">(hidden)</span>
+                      <span className="text-[10px] text-zinc-400">{t("hiddenTag")}</span>
                     )}
                   </button>
                 );
@@ -313,22 +319,22 @@ export function ProductForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              Description (English)
+              {t("descEn")}
             </label>
             <textarea
               rows={3}
-              placeholder="e.g., 150g beef patty, cheddar, lettuce, house sauce"
+              placeholder={t("descEnPlaceholder")}
               className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none resize-none"
               {...form.register("descriptionEn")}
             />
           </div>
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              Description (Arabic)
+              {t("descAr")}
             </label>
             <textarea
               rows={3}
-              placeholder="مثال: قطعة لحم 150 جرام مع شيدر وخس وصوص البيت"
+              placeholder={t("descArPlaceholder")}
               className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none resize-none"
               {...form.register("descriptionAr")}
             />
@@ -339,15 +345,15 @@ export function ProductForm({
         <UniInput
           control={form.control}
           name="colorsText"
-          label="Variants / Options (Comma-separated, optional)"
-          placeholder="e.g., Spicy, Regular, Large"
+          label={t("variantsLabel")}
+          placeholder={t("variantsPlaceholder")}
         />
 
         {/* Cover Image & Gallery Upload (FormData) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-zinc-100">
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-2">
-              Cover Image (File Upload)
+              {t("coverImage")}
             </label>
             <div className="flex items-center gap-3">
               {coverPreview && (
@@ -360,7 +366,7 @@ export function ProductForm({
               <label className="flex-1 flex items-center justify-center gap-2 h-16 px-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer transition-colors">
                 <Upload className="size-4 text-zinc-400" />
                 <span className="truncate">
-                  {coverFile ? coverFile.name : "Choose cover image"}
+                  {coverFile ? coverFile.name : t("chooseCover")}
                 </span>
                 <input
                   type="file"
@@ -374,14 +380,14 @@ export function ProductForm({
 
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-2">
-              Gallery Images (Up to 5 files)
+              {t("galleryImages")}
             </label>
             <label className="flex items-center justify-center gap-2 h-16 px-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer transition-colors">
               <ImagePlus className="size-4 text-zinc-400" />
               <span>
                 {galleryFiles.length > 0
-                  ? `${galleryFiles.length} image(s) selected`
-                  : "Add gallery images (max 5)"}
+                  ? t("imagesSelected", { count: galleryFiles.length })
+                  : t("addGalleryImages")}
               </span>
               <input
                 type="file"
@@ -404,7 +410,7 @@ export function ProductForm({
                     <button
                       type="button"
                       onClick={() => removeGalleryFile(idx)}
-                      className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-zinc-900 text-white flex items-center justify-center"
+                      className="absolute -top-1.5 -end-1.5 size-4 rounded-full bg-zinc-900 text-white flex items-center justify-center"
                     >
                       <X className="size-2.5" />
                     </button>
@@ -432,7 +438,7 @@ export function ProductForm({
               className="size-4 rounded text-brand-orange"
               {...form.register("isAvailable")}
             />
-            Available for customer orders
+            {t("availableFlag")}
           </label>
 
           <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
@@ -441,7 +447,7 @@ export function ProductForm({
               className="size-4 rounded text-brand-orange"
               {...form.register("new")}
             />
-            Mark as New Arrival
+            {t("newFlag")}
           </label>
         </div>
 
@@ -453,7 +459,7 @@ export function ProductForm({
             onClick={onCancel}
             className="rounded-xl text-xs"
           >
-            Cancel
+            {tCommon("cancel")}
           </Button>
           <Button
             type="submit"

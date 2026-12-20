@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, Loader2, Save, Upload } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,8 @@ import { useCreateUser } from "../hooks/useUsers";
 
 export default function UserAddPage() {
   const router = useRouter();
+  const t = useTranslations("users.addPage");
+  const tCommon = useTranslations("common");
   const createMutation = useCreateUser();
   const [profileImgFile, setProfileImgFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | undefined>(undefined);
@@ -58,22 +61,22 @@ export default function UserAddPage() {
   };
 
   const roleOptions = [
-    { label: "Admin (Full Control)", value: "admin" },
-    { label: "Manager (Kitchen & Orders)", value: "manager" },
-    { label: "Delivery Driver (Assigned Orders)", value: "delivery" },
-    { label: "Customer User", value: "user" },
+    { label: t("roleAdmin"), value: "admin" },
+    { label: t("roleManager"), value: "manager" },
+    { label: t("roleDelivery"), value: "delivery" },
+    { label: t("roleUser"), value: "user" },
   ];
 
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Add Staff / Delivery Member"
-        description="Create an admin, kitchen manager, delivery driver, or customer account."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Link href="/users">
             <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1">
-              <ChevronLeft className="size-4" />
-              Cancel & Back
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+              {t("cancelAndBack")}
             </Button>
           </Link>
         }
@@ -86,16 +89,16 @@ export default function UserAddPage() {
               <UniInput
                 control={form.control}
                 name="name"
-                label="Full Name"
-                placeholder="e.g., Omar Mahmoud"
+                label={t("fullName")}
+                placeholder={t("fullNamePlaceholder")}
                 required
               />
 
               <UniInput
                 control={form.control}
                 name="email"
-                label="Email Address"
-                placeholder="staff@takefive.com"
+                label={t("email")}
+                placeholder={t("emailPlaceholder")}
                 type="email"
                 required
               />
@@ -103,8 +106,8 @@ export default function UserAddPage() {
               <UniInput
                 control={form.control}
                 name="password"
-                label="Initial Password"
-                placeholder="Minimum 6 characters"
+                label={t("password")}
+                placeholder={t("passwordPlaceholder")}
                 type="password"
                 required
               />
@@ -112,21 +115,21 @@ export default function UserAddPage() {
               <UniInput
                 control={form.control}
                 name="phone"
-                label="Egyptian Mobile Number"
-                placeholder="e.g., +201012345678"
+                label={t("phone")}
+                placeholder={t("phonePlaceholder")}
               />
 
               <UniSelect
                 control={form.control}
                 name="role"
-                label="Account Role & Permissions"
+                label={t("role")}
                 options={roleOptions}
                 required
               />
 
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                  Profile Image (optional)
+                  {t("profileImage")}
                 </label>
                 <div className="flex items-center gap-3">
                   {previewUrl && (
@@ -138,7 +141,7 @@ export default function UserAddPage() {
                   )}
                   <label className="flex-1 flex items-center justify-center gap-2 h-11 px-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer">
                     <Upload className="size-4 text-zinc-400" />
-                    <span>{profileImgFile ? profileImgFile.name : "Upload profile photo"}</span>
+                    <span>{profileImgFile ? profileImgFile.name : t("uploadPhoto")}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -161,7 +164,7 @@ export default function UserAddPage() {
                   onClick={() => router.push("/users")}
                   className="rounded-xl text-xs"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -171,12 +174,12 @@ export default function UserAddPage() {
                   {createMutation.isPending ? (
                     <>
                       <Loader2 className="size-4 animate-spin" />
-                      Creating Account...
+                      {t("creating")}
                     </>
                   ) : (
                     <>
                       <Save className="size-4" />
-                      Create Staff Account
+                      {t("createBtn")}
                     </>
                   )}
                 </Button>

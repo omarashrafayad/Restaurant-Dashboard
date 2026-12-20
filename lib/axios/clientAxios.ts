@@ -11,11 +11,14 @@ export const clientAxios: AxiosInstance = axios.create({
 
 clientAxios.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
+  config.headers = config.headers ?? {};
   if (token) {
-    config.headers = config.headers ?? {};
     config.headers.Authorization = token.startsWith("Bearer ")
       ? token
       : `Bearer ${token}`;
+  }
+  if (typeof document !== "undefined" && document.documentElement.lang) {
+    config.headers["Accept-Language"] = document.documentElement.lang;
   }
   return config;
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import { ApiUser } from "../types/user.types";
@@ -24,6 +25,8 @@ export function UserTable({
   serverPagination?: any;
   pageSize?: number;
 }) {
+  const t = useTranslations("users");
+  const tCommon = useTranslations("common");
   const currentUser = useAuthStore((s) => s.user);
   const isAdmin = currentUser?.role === "admin";
   const deleteMutation = useDeleteUser();
@@ -77,15 +80,23 @@ export function UserTable({
   };
 
   const handleDelete = (u: ApiUser) => {
-    if (confirm(`Delete account for "${u.name}"?`)) {
+    if (confirm(t("table.deleteConfirm", { name: u.name }))) {
       deleteMutation.mutate(u._id);
     }
+  };
+
+  const getRoleLabel = (role: string) => {
+    const r = role?.toLowerCase();
+    if (r === "admin" || r === "manager" || r === "delivery" || r === "user") {
+      return tCommon(`roles.${r}`);
+    }
+    return role;
   };
 
   const columns: UniTableColumn<ApiUser>[] = [
     {
       id: "name",
-      header: "NAME",
+      header: t("table.name"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, u) => {
         const avatar = resolveImageUrl(u.profileImg);
@@ -114,25 +125,27 @@ export function UserTable({
     },
     {
       id: "contact",
-      header: "EMAIL / PHONE",
+      header: t("table.contact"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, u) => (
         <div className="flex flex-col">
           <span className="text-sm text-zinc-700">{u.email}</span>
-          <span className="text-xs text-zinc-400">{u.phone || "—"}</span>
+          <span className="text-xs text-zinc-400" dir="ltr">
+            {u.phone || "—"}
+          </span>
         </div>
       ),
     },
     {
       id: "role",
-      header: "ROLE",
+      header: t("table.role"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, u) => {
         const role = u.role?.toLowerCase() || "user";
         return (
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border uppercase",
+              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
               role === "admin"
                 ? "bg-purple-50 text-purple-700 border-purple-200"
                 : role === "manager"
@@ -142,14 +155,14 @@ export function UserTable({
                 : "bg-zinc-100 text-zinc-600 border-zinc-200"
             )}
           >
-            {role}
+            {getRoleLabel(role)}
           </span>
         );
       },
     },
     {
       id: "status",
-      header: "STATUS",
+      header: t("table.status"),
       headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, u) => {
         const isActive = u.active !== false;
@@ -165,7 +178,7 @@ export function UserTable({
             <span
               className={cn("size-1.5 rounded-full", isActive ? "bg-emerald-500" : "bg-zinc-400")}
             />
-            {isActive ? "Active" : "Disabled"}
+            {isActive ? tCommon("active") : tCommon("disabled")}
           </span>
         );
       },
@@ -173,7 +186,7 @@ export function UserTable({
     {
       id: "actions",
       header: "",
-      className: "w-28 text-right",
+      className: "w-28 text-end",
       cell: (_, u) =>
         isAdmin ? (
           <div className="flex items-center gap-1 justify-end">
@@ -182,7 +195,7 @@ export function UserTable({
               size="icon"
               onClick={() => handleOpenEdit(u)}
               className="size-8 text-zinc-500 hover:text-zinc-900 cursor-pointer"
-              title="Edit User"
+              title={t("table.editUser")}
             >
               <Pencil className="size-4" />
             </Button>
@@ -194,7 +207,7 @@ export function UserTable({
                 setNewPassword("");
               }}
               className="size-8 text-amber-600 hover:bg-amber-50 cursor-pointer"
-              title="Reset Password"
+              title={t("table.resetPassword")}
             >
               <KeyRound className="size-4" />
             </Button>
@@ -204,7 +217,7 @@ export function UserTable({
               onClick={() => handleDelete(u)}
               disabled={deleteMutation.isPending}
               className="size-8 text-red-500 hover:bg-red-50 cursor-pointer"
-              title="Delete User"
+              title={t("table.deleteUser")}
             >
               <Trash2 className="size-4" />
             </Button>
@@ -221,14 +234,14 @@ export function UserTable({
         enablePagination={false}
         serverPagination={serverPagination}
         pageSize={pageSize}
-        itemLabel="users"
+        itemLabel={t("itemLabel")}
         emptyMessage={
           <EmptyState
             icon={User}
-            title="No users found"
-            description="Manage staff, managers, and customer accounts."
-            actionLabel="Add Staff Member"
-            actionHref="/users/add"
+            title={t("table.emptyTitle")}
+            description={t("table.emptyDescription")}
+            actionLabel={isAdmin ? t("table.addAction") : undefined}
+            actionHref={isAdmin ? "/users/add" : undefined}
           />
         }
         className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -239,7 +252,7 @@ export function UserTable({
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
               <h3 className="font-bold text-base text-zinc-900">
-                Edit User: {editingUser.name}
+                {t("modals.editTitle", { name: editingUser.name })}
               </h3>
               <button
                 type="button"
@@ -252,7 +265,7 @@ export function UserTable({
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                  Full Name *
+                  {t("modals.fullName")}
                 </label>
                 <Input
                   value={editName}
@@ -262,7 +275,7 @@ export function UserTable({
               </div>
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                  Email *
+                  {t("modals.email")}
                 </label>
                 <Input
                   type="email"
@@ -273,7 +286,7 @@ export function UserTable({
               </div>
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                  Phone (Egyptian Mobile)
+                  {t("modals.phone")}
                 </label>
                 <Input
                   value={editPhone}
@@ -284,17 +297,17 @@ export function UserTable({
               </div>
               <div>
                 <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                  Role
+                  {t("modals.role")}
                 </label>
                 <select
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value)}
                   className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
                 >
-                  <option value="admin">Admin</option>
-                  <option value="manager">Manager</option>
-                  <option value="delivery">Delivery Driver</option>
-                  <option value="user">Customer User</option>
+                  <option value="admin">{tCommon("roles.admin")}</option>
+                  <option value="manager">{tCommon("roles.manager")}</option>
+                  <option value="delivery">{tCommon("roles.delivery")}</option>
+                  <option value="user">{tCommon("roles.user")}</option>
                 </select>
               </div>
             </div>
@@ -305,7 +318,7 @@ export function UserTable({
                 onClick={() => setEditingUser(null)}
                 className="rounded-xl"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 size="sm"
@@ -313,7 +326,7 @@ export function UserTable({
                 disabled={updateMutation.isPending}
                 className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
               >
-                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                {updateMutation.isPending ? tCommon("saving") : tCommon("saveChanges")}
               </Button>
             </div>
           </div>
@@ -325,7 +338,7 @@ export function UserTable({
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
               <h3 className="font-bold text-base text-zinc-900">
-                Change Password
+                {t("modals.changePasswordTitle")}
               </h3>
               <button
                 type="button"
@@ -336,11 +349,11 @@ export function UserTable({
               </button>
             </div>
             <p className="text-xs text-zinc-500">
-              Set a new password for <strong>{passwordUser.name}</strong> (minimum 8 characters).
+              {t("modals.changePasswordDesc", { name: passwordUser.name })}
             </p>
             <Input
               type="password"
-              placeholder="New password (min 8 characters)"
+              placeholder={t("modals.newPasswordPlaceholder")}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="h-10 rounded-xl"
@@ -352,7 +365,7 @@ export function UserTable({
                 onClick={() => setPasswordUser(null)}
                 className="rounded-xl"
               >
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button
                 size="sm"
@@ -360,7 +373,9 @@ export function UserTable({
                 disabled={changePasswordMutation.isPending || newPassword.length < 8}
                 className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
               >
-                {changePasswordMutation.isPending ? "Updating..." : "Update Password"}
+                {changePasswordMutation.isPending
+                  ? t("modals.updating")
+                  : t("modals.updatePassword")}
               </Button>
             </div>
           </div>

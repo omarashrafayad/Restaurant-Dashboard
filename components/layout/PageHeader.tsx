@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Loader2, Settings, Store, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Bell, ChevronDown, LogOut, Loader2, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { logoutAction } from "@/features/auth/api/auth";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export interface PageHeaderProps {
   title: string;
@@ -21,6 +23,8 @@ export function PageHeader({
   actions,
   className,
 }: PageHeaderProps) {
+  const tNav = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const user = useAuthStore().user;
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
@@ -69,14 +73,18 @@ export function PageHeader({
     }
   };
 
-  const displayName = user?.fullName || user?.name || "Take Five Staff";
-  const displayRole = user?.role ? user.role.toUpperCase() : "STAFF";
-  const isDelivery = user?.role?.toLowerCase() === "delivery";
+  const displayName = user?.fullName || user?.name || tNav("brandName");
+  const rawRole = user?.role?.toLowerCase();
+  const displayRole =
+    rawRole === "admin" || rawRole === "manager" || rawRole === "delivery" || rawRole === "user"
+      ? tCommon(`roles.${rawRole}`)
+      : user?.role?.toUpperCase() || "";
+  const isDelivery = rawRole === "delivery";
 
   return (
     <header
       className={cn(
-        "w-full flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 px-8 border-b border-zinc-200/70 bg-white/70 backdrop-blur-xs sticky top-0 z-20",
+        "w-full flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 px-6 md:px-8 border-b border-zinc-200/70 bg-white/70 backdrop-blur-xs sticky top-0 z-20",
         className
       )}
     >
@@ -92,18 +100,21 @@ export function PageHeader({
         )}
       </div>
 
-      {/* Right side: Actions / Notifications & User Profile */}
-      <div className="flex items-center gap-3 self-end md:self-auto">
+      {/* Right side: Actions / Language / Notifications & User Profile */}
+      <div className="flex flex-wrap items-center gap-2.5 self-end md:self-auto">
         {actions}
+
+        {/* Language Switcher */}
+        <LanguageSwitcher className="hidden md:flex" />
 
         {/* Notification Bell */}
         <Link
           href="/notifications"
-          aria-label="Notifications"
+          aria-label={tNav("notificationsShort")}
           className="relative size-10 rounded-xl border border-zinc-200/80 bg-white flex items-center justify-center text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors shadow-2xs cursor-pointer"
         >
           <Bell className="size-4" />
-          <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-brand-orange ring-2 ring-white" />
+          <span className="absolute top-2.5 end-2.5 size-2 rounded-full bg-brand-orange ring-2 ring-white" />
         </Link>
 
         {/* User Profile Pill with Interactive Dropdown */}
@@ -114,7 +125,7 @@ export function PageHeader({
             aria-expanded={isDropdownOpen}
             aria-haspopup="true"
             className={cn(
-              "flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full border bg-white hover:bg-zinc-50 transition-all shadow-2xs cursor-pointer select-none",
+              "flex items-center gap-2.5 ps-1.5 pe-3 py-1.5 rounded-full border bg-white hover:bg-zinc-50 transition-all shadow-2xs cursor-pointer select-none",
               isDropdownOpen
                 ? "border-brand-orange/60 ring-2 ring-brand-orange/10 bg-zinc-50"
                 : "border-zinc-200/80"
@@ -136,7 +147,7 @@ export function PageHeader({
             </span>
             <ChevronDown
               className={cn(
-                "size-3.5 text-zinc-400 ml-0.5 transition-transform duration-200",
+                "size-3.5 text-zinc-400 ms-0.5 transition-transform duration-200",
                 isDropdownOpen && "rotate-180 text-zinc-700"
               )}
             />
@@ -144,7 +155,7 @@ export function PageHeader({
 
           {/* User Menu Dropdown */}
           {isDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-xl shadow-zinc-950/8 z-50 animate-in fade-in-50 zoom-in-95 duration-150">
+            <div className="absolute end-0 top-full mt-2 w-64 rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-xl shadow-zinc-950/8 z-50 animate-in fade-in-50 zoom-in-95 duration-150">
               {/* User Info Header */}
               <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-zinc-50/80 border border-zinc-100 mb-1">
                 <div className="relative size-8 rounded-full overflow-hidden shrink-0 border border-zinc-200 bg-amber-50 flex items-center justify-center font-bold text-xs text-amber-700">
@@ -169,7 +180,7 @@ export function PageHeader({
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/70 transition-colors"
                   >
                     <Settings className="size-4 text-zinc-400" />
-                    <span>Restaurant Settings</span>
+                    <span>{tNav("settings")}</span>
                   </Link>
                   <div className="h-px bg-zinc-100 my-1" />
                 </>
@@ -180,14 +191,14 @@ export function PageHeader({
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer text-left disabled:opacity-60"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer text-start disabled:opacity-60"
               >
                 {isLoggingOut ? (
                   <Loader2 className="size-4 animate-spin text-red-500" />
                 ) : (
                   <LogOut className="size-4 text-red-500" />
                 )}
-                <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
+                <span>{isLoggingOut ? tNav("loggingOut") : tNav("logout")}</span>
               </button>
             </div>
           )}

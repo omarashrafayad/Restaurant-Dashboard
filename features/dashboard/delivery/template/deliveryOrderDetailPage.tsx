@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ChevronLeft,
   CheckCircle2,
@@ -23,36 +24,50 @@ import {
 import { getOrderMapUrl } from "@/features/dashboard/orders/types/order.types";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import GlobalError from "@/components/shared/globalerror";
+import { pickLocalized } from "@/i18n/config";
 import { resolveImageUrl } from "@/lib/utils";
 
 export default function DeliveryOrderDetailPage() {
   const params = useParams();
   const orderId = params?.id as string;
+  const locale = useLocale();
+  const t = useTranslations("delivery");
+  const tOrders = useTranslations("orders");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
 
   const { data: order, isLoading, isError } = useOrder(orderId);
   const deliverMutation = useMarkOrderDelivered();
 
-  if (isLoading) return <LoadingSpinner title="Loading delivery details..." />;
+  if (isLoading) return <LoadingSpinner title={tOrders("loadingDetail")} />;
   if (isError || !order) {
-    return (
-      <GlobalError message="Order not found or not assigned to your delivery account." />
-    );
+    return <GlobalError message={t("notFound")} />;
   }
 
   const customerPhone = order.customer?.phone || order.shippingAddress?.phone;
   const mapUrl = getOrderMapUrl(order.shippingAddress);
   const isCashDue = order.paymentMethodType === "cash" && !order.isPaid;
 
+  const getStatusLabel = (status: string) => {
+    const known = ["pending", "accepted", "preparing", "on_the_way", "delivered", "rejected", "cancelled"];
+    return known.includes(status) ? tOrders(`statuses.${status}` as any) : status;
+  };
+
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title={`Delivery #${order.orderNumber || order._id.slice(-5)}`}
-        description={`Placed on ${new Date(order.createdAt).toLocaleString()} • Status: ${order.status}`}
+        title={t("detailTitle", {
+          number: order.orderNumber || order._id.slice(-5),
+        })}
+        description={tOrders("detail.placedOn", {
+          date: new Date(order.createdAt).toLocaleString(locale === "ar" ? "ar-EG" : undefined),
+          status: getStatusLabel(order.status),
+        })}
         actions={
           <Link href="/delivery">
             <Button variant="outline" size="sm" className="rounded-xl gap-1 text-xs">
-              <ChevronLeft className="size-4" />
-              Back to My Deliveries
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+              {t("backToDeliveries")}
             </Button>
           </Link>
         }
@@ -62,12 +77,18 @@ export default function DeliveryOrderDetailPage() {
         {/* Left: Items & Timeline */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
-            <h2 className="text-base font-bold text-zinc-900">Order Items</h2>
+            <h2 className="text-base font-bold text-zinc-900">{t("orderItems")}</h2>
             <div className="divide-y divide-zinc-100">
               {order.cartItems?.map((item, idx) => {
                 const imgUrl = resolveImageUrl(item.imageCover);
-                const itemName = item.title || item.name || "Take Five Dish";
-                const itemNameAr = item.titleAr || item.nameAr;
+                const primaryName = pickLocalized(
+                  locale,
+                  item.title || item.name,
+                  item.titleAr || item.nameAr,
+                  "Dish"
+                );
+                const secondaryName =
+                  locale === "ar" ? item.title || item.name : item.titleAr || item.nameAr;
 
                 return (
                   <div key={idx} className="py-3.5 flex items-start justify-between gap-4">
@@ -76,7 +97,7 @@ export default function DeliveryOrderDetailPage() {
                         {imgUrl ? (
                           <img
                             src={imgUrl}
-                            alt={itemName}
+                            alt={primaryName}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -85,10 +106,10 @@ export default function DeliveryOrderDetailPage() {
                       </div>
                       <div>
                         <span className="font-semibold text-sm text-zinc-900 block">
-                          {item.quantity}x {itemName}
+                          {item.quantity}x {primaryName}
                         </span>
-                        {itemNameAr && (
-                          <span className="text-xs text-zinc-400 block">{itemNameAr}</span>
+                        {secondaryName && secondaryName !== primaryName && (
+                          <span className="text-xs text-zinc-400 block">{secondaryName}</span>
                         )}
                         {item.addons && item.addons.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -97,22 +118,22 @@ export default function DeliveryOrderDetailPage() {
                                 key={aIdx}
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-[11px] font-medium"
                               >
-                                +{a.quantity}x {a.nameEn || a.nameAr || "Extra"} ({a.price} EGP)
+                                +{a.quantity}x {pickLocalized(locale, a.nameEn, a.nameAr, "Extra")} ({a.price} {currency})
                               </span>
                             ))}
                           </div>
                         )}
                         {item.notes && (
                           <span className="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md mt-1.5 inline-block">
-                            Note: {item.notes}
+                            {tOrders("detail.note", { note: item.notes })}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <span className="font-bold text-sm text-zinc-900">
-                        {(item.lineTotal ?? item.price * item.quantity).toLocaleString()} EGP
+                        {(item.lineTotal ?? item.price * item.quantity).toLocaleString()} {currency}
                       </span>
                     </div>
                   </div>
@@ -122,40 +143,40 @@ export default function DeliveryOrderDetailPage() {
 
             {order.notes && (
               <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900">
-                <strong>Customer Note:</strong> {order.notes}
+                <strong>{t("customerNote")}</strong> {order.notes}
               </div>
             )}
 
             <div className="pt-4 border-t border-zinc-100 space-y-2 text-sm">
               <div className="flex justify-between text-zinc-500">
-                <span>Subtotal</span>
-                <span>{order.subtotal?.toLocaleString()} EGP</span>
+                <span>{tOrders("detail.subtotal")}</span>
+                <span>{order.subtotal?.toLocaleString()} {currency}</span>
               </div>
               {order.couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Coupon Discount</span>
-                  <span>-{order.couponDiscount?.toLocaleString()} EGP</span>
+                  <span>{tOrders("detail.couponDiscount", { code: order.couponCode || "" })}</span>
+                  <span>-{order.couponDiscount?.toLocaleString()} {currency}</span>
                 </div>
               )}
               <div className="flex justify-between text-zinc-500">
-                <span>Delivery Fee</span>
-                <span>{order.shippingPrice?.toLocaleString()} EGP</span>
+                <span>{tOrders("detail.deliveryFee")}</span>
+                <span>{order.shippingPrice?.toLocaleString()} {currency}</span>
               </div>
               {order.taxPrice > 0 && (
                 <div className="flex justify-between text-zinc-500">
-                  <span>Tax</span>
-                  <span>{order.taxPrice?.toLocaleString()} EGP</span>
+                  <span>{tOrders("detail.tax")}</span>
+                  <span>{order.taxPrice?.toLocaleString()} {currency}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-extrabold text-zinc-900 pt-2 border-t border-zinc-200">
-                <span>Total Amount</span>
-                <span>{order.totalOrderPrice?.toLocaleString()} EGP</span>
+                <span>{tOrders("detail.totalAmount")}</span>
+                <span>{order.totalOrderPrice?.toLocaleString()} {currency}</span>
               </div>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
-            <h2 className="text-base font-bold text-zinc-900">Status Timeline</h2>
+            <h2 className="text-base font-bold text-zinc-900">{t("statusTimeline")}</h2>
             <div className="space-y-3">
               {order.statusHistory && order.statusHistory.length > 0 ? (
                 order.statusHistory.map((step, idx) => (
@@ -163,17 +184,17 @@ export default function DeliveryOrderDetailPage() {
                     <div className="size-2 rounded-full bg-brand-orange mt-1.5 shrink-0" />
                     <div>
                       <span className="font-semibold text-zinc-800 uppercase tracking-wide">
-                        {step.status}
+                        {getStatusLabel(step.status)}
                       </span>
-                      <span className="text-zinc-400 ml-2">
-                        {new Date(step.at).toLocaleString()}
+                      <span className="text-zinc-400 ms-2">
+                        {new Date(step.at).toLocaleString(locale === "ar" ? "ar-EG" : undefined)}
                       </span>
                       {step.note && <p className="text-zinc-500 mt-0.5">{step.note}</p>}
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-zinc-400">Status: {order.status}</p>
+                <p className="text-xs text-zinc-400">{getStatusLabel(order.status)}</p>
               )}
             </div>
           </div>
@@ -182,7 +203,7 @@ export default function DeliveryOrderDetailPage() {
         {/* Right: Action + Customer + Address + Restaurant */}
         <div className="space-y-6">
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-4">
-            <h3 className="text-sm font-bold text-zinc-900">Delivery Action</h3>
+            <h3 className="text-sm font-bold text-zinc-900">{t("deliveryAction")}</h3>
             <div
               className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
                 isCashDue
@@ -194,11 +215,13 @@ export default function DeliveryOrderDetailPage() {
               <div>
                 <span className="font-bold block">
                   {isCashDue
-                    ? `Collect ${order.totalOrderPrice?.toLocaleString()} EGP Cash`
-                    : "Already Paid"}
+                    ? t("collectCashAmount", {
+                        amount: order.totalOrderPrice?.toLocaleString() ?? 0,
+                      })
+                    : t("alreadyPaid")}
                 </span>
                 <span className="opacity-80">
-                  Method: {order.paymentMethodType?.toUpperCase()}
+                  {t("paymentMethod", { method: order.paymentMethodType?.toUpperCase() })}
                 </span>
               </div>
             </div>
@@ -209,8 +232,8 @@ export default function DeliveryOrderDetailPage() {
                   if (
                     confirm(
                       isCashDue
-                        ? `Confirm delivery & cash collection of ${order.totalOrderPrice} EGP?`
-                        : "Confirm this order has been delivered?"
+                        ? t("confirmDeliverPromptCash", { amount: order.totalOrderPrice })
+                        : t("confirmDeliverPromptPaid")
                     )
                   ) {
                     deliverMutation.mutate(order._id);
@@ -222,29 +245,29 @@ export default function DeliveryOrderDetailPage() {
                 {deliverMutation.isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Marking Delivered...
+                    {t("markingDelivered")}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="size-4" />
-                    Mark Order as Delivered
+                    {t("markOrderDelivered")}
                   </>
                 )}
               </Button>
             ) : (
               <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold text-center border border-emerald-200">
-                Status: {order.status.toUpperCase()}
+                {getStatusLabel(order.status)}
               </div>
             )}
           </div>
 
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-zinc-900">Customer Contact</h3>
+            <h3 className="text-sm font-bold text-zinc-900">{t("customerContact")}</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center gap-2.5 text-zinc-800">
                 <User className="size-4 text-zinc-400" />
                 <span className="font-semibold text-sm">
-                  {order.customer?.name || "Customer"}
+                  {order.customer?.name || tCommon("roles.user")}
                 </span>
               </div>
               {customerPhone && (
@@ -253,34 +276,43 @@ export default function DeliveryOrderDetailPage() {
                   className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-brand-orange/10 text-brand-orange font-bold hover:bg-brand-orange/20 transition-colors"
                 >
                   <Phone className="size-4" />
-                  Call {customerPhone}
+                  <span dir="ltr">{t("callCustomer", { phone: customerPhone })}</span>
                 </a>
               )}
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-zinc-900">Delivery Address</h3>
+            <h3 className="text-sm font-bold text-zinc-900">{tOrders("detail.deliveryAddress")}</h3>
             <div className="flex items-start gap-2 text-xs text-zinc-600">
               <MapPin className="size-4 text-brand-orange shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span className="font-bold text-zinc-900 block">
-                  {order.deliveryZone?.name || order.shippingAddress?.city || "Zone"}
+                  {pickLocalized(
+                    locale,
+                    order.deliveryZone?.name || order.shippingAddress?.city,
+                    order.deliveryZone?.nameAr || order.shippingAddress?.cityAr,
+                    tOrders("table.directDelivery")
+                  )}
                   {order.shippingAddress?.alias ? ` (${order.shippingAddress.alias})` : ""}
                 </span>
-                <p>{order.shippingAddress?.details || "Direct customer delivery"}</p>
+                <p>{order.shippingAddress?.details || tOrders("table.directDelivery")}</p>
                 {(order.shippingAddress?.building ||
                   order.shippingAddress?.floor ||
                   order.shippingAddress?.apartment) && (
                   <span className="text-zinc-500 block">
-                    Bldg: {order.shippingAddress.building || "—"}, Floor:{" "}
-                    {order.shippingAddress.floor || "—"}, Apt:{" "}
-                    {order.shippingAddress.apartment || "—"}
+                    {tOrders("detail.bldgFloorApt", {
+                      building: order.shippingAddress.building || "—",
+                      floor: order.shippingAddress.floor || "—",
+                      apartment: order.shippingAddress.apartment || "—",
+                    })}
                   </span>
                 )}
                 {order.shippingAddress?.landmark && (
                   <span className="text-zinc-500 block">
-                    Landmark: {order.shippingAddress.landmark}
+                    {tOrders("detail.landmark", {
+                      landmark: order.shippingAddress.landmark,
+                    })}
                   </span>
                 )}
               </div>
@@ -293,7 +325,7 @@ export default function DeliveryOrderDetailPage() {
                 className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 font-bold text-xs hover:bg-sky-100 transition-colors"
               >
                 <Navigation className="size-4" />
-                Navigate in Google Maps
+                {t("navigateMaps")}
               </a>
             )}
           </div>
@@ -302,17 +334,19 @@ export default function DeliveryOrderDetailPage() {
             <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs space-y-3">
               <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
                 <Store className="size-4 text-brand-orange" />
-                Restaurant Support
+                {t("restaurantSupport")}
               </h3>
               <p className="text-xs text-zinc-500">
-                Need help with this delivery? Call {order.restaurant.nameEn || "Take Five"}:
+                {t("restaurantSupportDesc", {
+                  name: pickLocalized(locale, order.restaurant.nameEn, order.restaurant.nameAr, "Take Five"),
+                })}
               </p>
               <a
                 href={`tel:${order.restaurant.phone}`}
                 className="inline-flex items-center gap-2 text-xs font-bold text-zinc-800 hover:text-brand-orange"
               >
                 <Phone className="size-3.5" />
-                {order.restaurant.phone}
+                <span dir="ltr">{order.restaurant.phone}</span>
               </a>
             </div>
           )}

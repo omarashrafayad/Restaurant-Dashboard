@@ -315,7 +315,7 @@ function UniTable<TData>({
     return (
         <div className={cn("w-full h-full bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm", className)}>
             <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
+                <table className="w-full text-sm text-start">
                     <thead>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <tr key={headerGroup.id} className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50">
@@ -325,7 +325,7 @@ function UniTable<TData>({
                                         <th
                                             key={header.id}
                                             className={cn(
-                                                "h-12 px-4 py-3 align-middle font-semibold text-zinc-600 dark:text-zinc-400 first:pl-6 last:pr-6 whitespace-nowrap",
+                                                "h-12 px-4 py-3 align-middle font-semibold text-zinc-600 dark:text-zinc-400 first:ps-6 last:pe-6 whitespace-nowrap",
                                                 column?.headerClassName
                                             )}
                                         >
@@ -356,7 +356,7 @@ function UniTable<TData>({
                                             <td
                                                 key={cell.id}
                                                 className={cn(
-                                                    "p-4 align-middle first:pl-6 last:pr-6",
+                                                    "p-4 align-middle first:ps-6 last:pe-6",
                                                     column?.className
                                                 )}
                                             >

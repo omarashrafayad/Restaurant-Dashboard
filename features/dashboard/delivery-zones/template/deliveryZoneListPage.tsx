@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
@@ -19,11 +20,17 @@ import {
 } from "../api/deliveryZoneApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/components/shared/globalErrorMessage";
 
 export default function DeliveryZoneListPage() {
+  const locale = useLocale();
+  const t = useTranslations("deliveryZones");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const [showModal, setShowModal] = React.useState(false);
   const [editingZone, setEditingZone] = React.useState<ApiDeliveryZone | null>(null);
 
@@ -43,7 +50,7 @@ export default function DeliveryZoneListPage() {
     const lat = Number(testLat);
     const lng = Number(testLng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      toast.error("Enter valid numeric latitude and longitude");
+      toast.error(t("gps.invalidCoords"));
       return;
     }
     try {
@@ -51,7 +58,7 @@ export default function DeliveryZoneListPage() {
       const res = await checkDeliveryLocation(lat, lng);
       setLocResult(res);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Failed to verify coordinates"));
+      toast.error(getErrorMessage(err));
     } finally {
       setCheckingLoc(false);
     }
@@ -109,49 +116,55 @@ export default function DeliveryZoneListPage() {
   const columns: UniTableColumn<ApiDeliveryZone>[] = [
     {
       id: "name",
-      header: "ZONE / AREA",
-      cell: (_, z) => (
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center">
-            <MapPin className="size-4" />
+      header: t("table.zoneArea"),
+      cell: (_, z) => {
+        const primary = pickLocalized(locale, z.nameEn || z.name, z.nameAr);
+        const secondary = locale === "ar" ? z.nameEn || z.name : z.nameAr;
+        return (
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center">
+              <MapPin className="size-4" />
+            </div>
+            <div>
+              <span className="font-bold text-sm text-zinc-900 block">{primary}</span>
+              {secondary && secondary !== primary && (
+                <span className="text-xs text-zinc-400">{secondary}</span>
+              )}
+            </div>
           </div>
-          <div>
-            <span className="font-bold text-sm text-zinc-900 block">
-              {z.nameEn || z.name}
-            </span>
-            {z.nameAr && <span className="text-xs text-zinc-400">{z.nameAr}</span>}
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       id: "fee",
-      header: "DELIVERY FEE",
+      header: t("table.deliveryFee"),
       cell: (_, z) => (
-        <span className="text-sm font-bold text-zinc-900">{z.deliveryFee} EGP</span>
+        <span className="text-sm font-bold text-zinc-900">
+          {z.deliveryFee} {currency}
+        </span>
       ),
     },
     {
       id: "eta",
-      header: "ESTIMATED ETA",
+      header: t("table.eta"),
       cell: (_, z) => (
         <span className="text-xs font-medium text-zinc-600">
-          ~{z.estimatedDeliveryMinutes ?? 40} mins
+          ~{z.estimatedDeliveryMinutes ?? 40} {tCommon("mins")}
         </span>
       ),
     },
     {
       id: "minOrder",
-      header: "MIN ORDER",
+      header: t("table.minOrder"),
       cell: (_, z) => (
         <span className="text-xs text-zinc-500 font-medium">
-          {z.minOrderAmount ? `${z.minOrderAmount} EGP` : "No minimum"}
+          {z.minOrderAmount ? `${z.minOrderAmount} ${currency}` : t("table.noMinimum")}
         </span>
       ),
     },
     {
       id: "status",
-      header: "ACTIVE",
+      header: t("table.active"),
       cell: (_, z) => {
         const active = z.isActive !== false;
         return (
@@ -166,7 +179,7 @@ export default function DeliveryZoneListPage() {
             <span
               className={cn("size-1.5 rounded-full", active ? "bg-emerald-500" : "bg-zinc-400")}
             />
-            {active ? "Delivering" : "Paused"}
+            {active ? t("table.delivering") : t("table.paused")}
           </span>
         );
       },
@@ -174,7 +187,7 @@ export default function DeliveryZoneListPage() {
     {
       id: "actions",
       header: "",
-      className: "w-28 text-right",
+      className: "w-28 text-end",
       cell: (_, z) => (
         <div className="flex items-center gap-1 justify-end">
           <Button
@@ -189,7 +202,8 @@ export default function DeliveryZoneListPage() {
             variant="ghost"
             size="icon"
             onClick={() => {
-              if (confirm(`Delete delivery zone "${z.nameEn || z.name}"?`)) {
+              const name = pickLocalized(locale, z.nameEn || z.name, z.nameAr);
+              if (confirm(t("table.deleteConfirm", { name }))) {
                 deleteMutation.mutate(z._id);
               }
             }}
@@ -207,15 +221,15 @@ export default function DeliveryZoneListPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Delivery Zones & Coverage"
-        description="Set delivery fees, estimated transit times, and minimum order values for each area (e.g. Madinaty, El Shorouk)."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button
             onClick={handleOpenAdd}
             className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="size-4 stroke-[2.5]" />
-            New Delivery Zone
+            {t("newZone")}
           </Button>
         }
       />
@@ -227,23 +241,21 @@ export default function DeliveryZoneListPage() {
             <div>
               <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
                 <Compass className="size-4 text-brand-orange" />
-                GPS Location Coverage Checker
+                {t("gps.title")}
               </h3>
-              <p className="text-xs text-zinc-500">
-                Verify whether customer coordinates fall within supported geo-zones (Madinaty & El Shorouk).
-              </p>
+              <p className="text-xs text-zinc-500">{t("gps.description")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 value={testLat}
                 onChange={(e) => setTestLat(e.target.value)}
-                placeholder="Latitude (e.g. 30.095)"
+                placeholder={t("gps.latPlaceholder")}
                 className="h-9 w-36 rounded-xl text-xs"
               />
               <Input
                 value={testLng}
                 onChange={(e) => setTestLng(e.target.value)}
-                placeholder="Longitude (e.g. 31.635)"
+                placeholder={t("gps.lngPlaceholder")}
                 className="h-9 w-36 rounded-xl text-xs"
               />
               <Button
@@ -254,7 +266,7 @@ export default function DeliveryZoneListPage() {
                 disabled={checkingLoc}
                 className="h-9 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                {checkingLoc ? "Checking..." : "Check GPS"}
+                {checkingLoc ? t("gps.checking") : t("gps.checkBtn")}
               </Button>
             </div>
           </div>
@@ -272,16 +284,25 @@ export default function DeliveryZoneListPage() {
                 <>
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span>
-                    Inside <strong>{locResult.area?.nameEn}</strong> ({locResult.area?.nameAr})
+                    {t("gps.insideZone", {
+                      area: pickLocalized(
+                        locale,
+                        locResult.area?.nameEn,
+                        locResult.area?.nameAr
+                      ),
+                    })}{" "}
                     {locResult.zone
-                      ? ` • Fee: ${locResult.zone.deliveryFee} EGP • ETA: ~${locResult.zone.estimatedDeliveryMinutes ?? 40} mins`
+                      ? t("gps.feeEta", {
+                          fee: locResult.zone.deliveryFee,
+                          eta: locResult.zone.estimatedDeliveryMinutes ?? 40,
+                        })
                       : ""}
                   </span>
                 </>
               ) : (
                 <>
                   <XCircle className="size-4 shrink-0" />
-                  <span>{locResult.message || "Coordinates are outside supported delivery areas."}</span>
+                  <span>{locResult.message || t("gps.outsideZone")}</span>
                 </>
               )}
             </div>
@@ -289,18 +310,18 @@ export default function DeliveryZoneListPage() {
         </div>
 
         {isLoading ? (
-          <LoadingSpinner title="Loading delivery zones..." />
+          <LoadingSpinner title={t("loading")} />
         ) : (
           <UniTable
             data={zones}
             columns={columns}
             enablePagination={false}
-            itemLabel="delivery zones"
+            itemLabel={t("itemLabel")}
             emptyMessage={
               <EmptyState
                 icon={MapPin}
-                title="No delivery zones configured"
-                description="Add areas where Take Five offers food delivery."
+                title={t("table.emptyTitle")}
+                description={t("table.emptyDescription")}
               />
             }
             className="rounded-2xl border-zinc-200/80 shadow-2xs"
@@ -313,8 +334,14 @@ export default function DeliveryZoneListPage() {
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                 <h3 className="font-bold text-base text-zinc-900">
                   {editingZone
-                    ? `Edit Zone: ${editingZone.nameEn || editingZone.name}`
-                    : "Add Delivery Zone"}
+                    ? t("modal.editTitle", {
+                        name: pickLocalized(
+                          locale,
+                          editingZone.nameEn || editingZone.name,
+                          editingZone.nameAr
+                        ),
+                      })
+                    : t("modal.createTitle")}
                 </h3>
                 <button
                   type="button"
@@ -328,10 +355,10 @@ export default function DeliveryZoneListPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Area Name (EN) *
+                      {t("modal.nameEn")}
                     </label>
                     <Input
-                      placeholder="e.g., Madinaty"
+                      placeholder={t("modal.nameEnPlaceholder")}
                       value={nameEn}
                       onChange={(e) => setNameEn(e.target.value)}
                       className="h-10 rounded-xl"
@@ -339,10 +366,10 @@ export default function DeliveryZoneListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Area Name (AR)
+                      {t("modal.nameAr")}
                     </label>
                     <Input
-                      placeholder="e.g., مدينتي"
+                      placeholder={t("modal.nameArPlaceholder")}
                       value={nameAr}
                       onChange={(e) => setNameAr(e.target.value)}
                       className="h-10 rounded-xl"
@@ -353,7 +380,7 @@ export default function DeliveryZoneListPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Delivery Fee (EGP) *
+                      {t("modal.deliveryFee")}
                     </label>
                     <Input
                       type="number"
@@ -365,7 +392,7 @@ export default function DeliveryZoneListPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      Estimated ETA (Mins)
+                      {t("modal.estimatedEta")}
                     </label>
                     <Input
                       type="number"
@@ -379,7 +406,7 @@ export default function DeliveryZoneListPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Minimum Order Amount (EGP)
+                    {t("modal.minOrderAmount")}
                   </label>
                   <Input
                     type="number"
@@ -397,7 +424,7 @@ export default function DeliveryZoneListPage() {
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="size-4 rounded text-brand-orange"
                   />
-                  Active zone (accepting orders from this area)
+                  {t("modal.activeCheckbox")}
                 </label>
               </div>
 
@@ -408,7 +435,7 @@ export default function DeliveryZoneListPage() {
                   onClick={() => setShowModal(false)}
                   className="rounded-xl"
                 >
-                  Cancel
+                  {tCommon("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -416,7 +443,7 @@ export default function DeliveryZoneListPage() {
                   disabled={isPending || !nameEn.trim()}
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                 >
-                  {isPending ? "Saving..." : "Save Zone"}
+                  {isPending ? tCommon("saving") : t("modal.saveZone")}
                 </Button>
               </div>
             </div>

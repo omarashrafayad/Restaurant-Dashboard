@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import UniTable, { UniTableColumn, ProductCell } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import { ProductRowActions } from "./ProductRowActions";
 import { ApiProduct } from "../types/product.types";
+import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { UtensilsCrossed } from "lucide-react";
 
@@ -22,31 +24,54 @@ export interface ProductTableProps {
 }
 
 export function ProductTable({ data, serverPagination, pageSize }: ProductTableProps) {
+  const locale = useLocale();
+  const t = useTranslations("products");
+  const tCommon = useTranslations("common");
+  const currency = tCommon("currency");
+
   const columns = React.useMemo<UniTableColumn<ApiProduct>[]>(
     () => [
       {
         id: "product",
-        header: "DISH / PRODUCT",
+        header: t("table.dishProduct"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
-          const title = p.nameEn || p.title || "Untitled";
-          const desc = p.descriptionEn || p.description;
+          const title = pickLocalized(
+            locale,
+            p.nameEn || p.title,
+            p.nameAr || p.titleAr,
+            "Untitled"
+          );
+          const secondaryName =
+            locale === "ar" ? p.nameEn || p.title : p.nameAr || p.titleAr;
+          const desc = pickLocalized(
+            locale,
+            p.descriptionEn || p.description,
+            p.descriptionAr
+          );
           const subtitle =
-            p.nameAr ||
-            p.titleAr ||
-            (desc ? desc.slice(0, 45) + (desc.length > 45 ? "..." : "") : undefined);
+            secondaryName && secondaryName !== title
+              ? secondaryName
+              : desc
+              ? desc.slice(0, 45) + (desc.length > 45 ? "..." : "")
+              : undefined;
           return <ProductCell image={p.imageCover} title={title} subtitle={subtitle} />;
         },
       },
       {
         id: "category",
-        header: "CATEGORY",
+        header: t("table.category"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const categoryName =
             typeof p.category === "object"
-              ? p.category?.nameEn || p.category?.name || "Category"
-              : "Category";
+              ? pickLocalized(
+                  locale,
+                  p.category?.nameEn || p.category?.name,
+                  p.category?.nameAr,
+                  "—"
+                )
+              : "—";
           return (
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
               {categoryName}
@@ -56,7 +81,7 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       },
       {
         id: "price",
-        header: "PRICE",
+        header: t("table.price"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const effective =
@@ -72,18 +97,22 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
               <span className="text-sm font-bold text-zinc-900">
                 {hasDiscount ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-brand-orange">{effective} EGP</span>
+                    <span className="text-brand-orange">
+                      {effective} {currency}
+                    </span>
                     <span className="text-xs line-through text-zinc-400 font-normal">
-                      {p.price} EGP
+                      {p.price} {currency}
                     </span>
                   </div>
                 ) : (
-                  `${p.price} EGP`
+                  `${p.price} ${currency}`
                 )}
               </span>
               {p.activePromotion && (
                 <span className="text-[11px] text-emerald-600 font-medium">
-                  -{p.activePromotion.discountPercentage}% promo
+                  {t("table.promoBadge", {
+                    percent: p.activePromotion.discountPercentage ?? 0,
+                  })}
                 </span>
               )}
             </div>
@@ -92,23 +121,27 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       },
       {
         id: "addons",
-        header: "ADDONS / SOLD",
+        header: t("table.addonsSold"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const addonsCount = p.addons?.length || 0;
           return (
             <div className="flex flex-col text-xs">
               <span className="text-zinc-700 font-medium">
-                {addonsCount > 0 ? `${addonsCount} extra${addonsCount > 1 ? "s" : ""}` : "No extras"}
+                {addonsCount > 0
+                  ? t("table.extrasCount", { count: addonsCount })
+                  : t("table.noExtras")}
               </span>
-              <span className="text-[11px] text-zinc-400">{p.sold ?? 0} sold</span>
+              <span className="text-[11px] text-zinc-400">
+                {t("table.soldCount", { count: p.sold ?? 0 })}
+              </span>
             </div>
           );
         },
       },
       {
         id: "availability",
-        header: "STATUS",
+        header: t("table.status"),
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const isAvailable = p.isAvailable !== false;
@@ -128,11 +161,11 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
                     isAvailable ? "bg-emerald-500" : "bg-zinc-400"
                   )}
                 />
-                {isAvailable ? "Available" : "Unavailable"}
+                {isAvailable ? tCommon("available") : tCommon("unavailable")}
               </span>
               {p.new && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                  NEW
+                  {t("table.newBadge")}
                 </span>
               )}
             </div>
@@ -142,11 +175,11 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       {
         id: "actions",
         header: "",
-        className: "w-28 text-right",
+        className: "w-28 text-end",
         cell: (_, p) => <ProductRowActions product={p} />,
       },
     ],
-    []
+    [locale, t, tCommon, currency]
   );
 
   return (
@@ -157,13 +190,13 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
         enablePagination={false}
         serverPagination={serverPagination}
         pageSize={pageSize}
-        itemLabel="products"
+        itemLabel={t("itemLabel")}
         emptyMessage={
           <EmptyState
             icon={UtensilsCrossed}
-            title="No products found"
-            description="No menu items found matching the current search filters."
-            actionLabel="Add Dish"
+            title={t("table.emptyTitle")}
+            description={t("table.emptyDescription")}
+            actionLabel={t("table.addDishAction")}
             actionHref="/products/add"
           />
         }

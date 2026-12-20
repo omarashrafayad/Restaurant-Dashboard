@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OrderStats } from "../components/OrderStats";
 import { OrderFilters, OrderFilterState } from "../components/OrderFilters";
@@ -18,6 +19,7 @@ const initialFilters: OrderFilterState = {
 };
 
 export default function OrderListPage() {
+  const t = useTranslations("orders");
   const [filters, setFilters] = React.useState<OrderFilterState>(initialFilters);
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
@@ -49,10 +51,7 @@ export default function OrderListPage() {
 
   return (
     <div className="flex flex-col min-h-full">
-      <PageHeader
-        title="Live Orders"
-        description="Monitor, accept, dispatch, and track customer orders in real-time."
-      />
+      <PageHeader title={t("title")} description={t("description")} />
 
       <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
         <OrderStats totalCount={totalCount} />
@@ -64,7 +63,7 @@ export default function OrderListPage() {
         />
 
         {isLoading ? (
-          <LoadingSpinner title="Loading orders..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
           <GlobalError />
         ) : (

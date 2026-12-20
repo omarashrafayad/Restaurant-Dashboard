@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProductStats } from "../components/ProductStats";
 import { ProductFilters, ProductFilterState } from "../components/ProductFilters";
@@ -20,6 +21,7 @@ const initialFilters: ProductFilterState = {
 
 export default function ProductListPage() {
   const router = useRouter();
+  const t = useTranslations("products");
   const [filters, setFilters] = React.useState<ProductFilterState>(initialFilters);
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
@@ -54,10 +56,7 @@ export default function ProductListPage() {
 
   return (
     <div className="flex flex-col min-h-full">
-      <PageHeader
-        title="Menu & Products"
-        description="Manage dishes, combos, pricing, addons, and item availability."
-      />
+      <PageHeader title={t("title")} description={t("description")} />
 
       <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
         <ProductStats
@@ -73,7 +72,7 @@ export default function ProductListPage() {
         />
 
         {isLoading ? (
-          <LoadingSpinner title="Loading products..." />
+          <LoadingSpinner title={t("loading")} />
         ) : isError ? (
           <GlobalError />
         ) : (
