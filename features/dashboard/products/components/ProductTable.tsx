@@ -32,7 +32,9 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
           const title = p.nameEn || p.title || "Untitled";
           const desc = p.descriptionEn || p.description;
           const subtitle =
-            p.nameAr || p.titleAr || (desc ? desc.slice(0, 45) + (desc.length > 45 ? "..." : "") : undefined);
+            p.nameAr ||
+            p.titleAr ||
+            (desc ? desc.slice(0, 45) + (desc.length > 45 ? "..." : "") : undefined);
           return <ProductCell image={p.imageCover} title={title} subtitle={subtitle} />;
         },
       },
@@ -89,6 +91,22 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
         },
       },
       {
+        id: "addons",
+        header: "ADDONS / SOLD",
+        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
+        cell: (_, p) => {
+          const addonsCount = p.addons?.length || 0;
+          return (
+            <div className="flex flex-col text-xs">
+              <span className="text-zinc-700 font-medium">
+                {addonsCount > 0 ? `${addonsCount} extra${addonsCount > 1 ? "s" : ""}` : "No extras"}
+              </span>
+              <span className="text-[11px] text-zinc-400">{p.sold ?? 0} sold</span>
+            </div>
+          );
+        },
+      },
+      {
         id: "availability",
         header: "STATUS",
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
@@ -120,16 +138,6 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
             </div>
           );
         },
-      },
-      {
-        id: "stock",
-        header: "STOCK",
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
-        cell: (_, p) => (
-          <span className="text-xs text-zinc-600 font-medium">
-            {p.trackStock ? `${p.quantity ?? 0} in stock` : "Unlimited"}
-          </span>
-        ),
       },
       {
         id: "actions",

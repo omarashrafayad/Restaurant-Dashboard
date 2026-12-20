@@ -69,8 +69,9 @@ export function PageHeader({
     }
   };
 
-  const displayName = user?.fullName || user?.name || "Take Five Admin";
-  const displayRole = user?.role ? user.role.toUpperCase() : "ADMIN";
+  const displayName = user?.fullName || user?.name || "Take Five Staff";
+  const displayRole = user?.role ? user.role.toUpperCase() : "STAFF";
+  const isDelivery = user?.role?.toLowerCase() === "delivery";
 
   return (
     <header
@@ -159,17 +160,20 @@ export function PageHeader({
                 </div>
               </div>
 
-              {/* Settings Link */}
-              <Link
-                href="/settings"
-                onClick={() => setIsDropdownOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/70 transition-colors"
-              >
-                <Settings className="size-4 text-zinc-400" />
-                <span>Restaurant Settings</span>
-              </Link>
-
-              <div className="h-px bg-zinc-100 my-1" />
+              {/* Settings Link (staff only) */}
+              {!isDelivery && (
+                <>
+                  <Link
+                    href="/settings"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/70 transition-colors"
+                  >
+                    <Settings className="size-4 text-zinc-400" />
+                    <span>Restaurant Settings</span>
+                  </Link>
+                  <div className="h-px bg-zinc-100 my-1" />
+                </>
+              )}
 
               {/* Logout Option */}
               <button

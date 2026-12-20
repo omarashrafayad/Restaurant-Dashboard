@@ -2,9 +2,40 @@ import clientAxios from "@/lib/axios/clientAxios";
 
 export interface OpeningHourSlot {
   day: number;
+  dayNameEn?: string;
+  dayNameAr?: string;
   open: string;
   close: string;
   closed?: boolean;
+}
+
+export interface OpeningHoursResponse {
+  openingHours: OpeningHourSlot[];
+  closedMessageEn?: string;
+  closedMessageAr?: string;
+  isOpen: boolean;
+  acceptingOrders: boolean;
+  withinOpeningHours: boolean;
+  timezone: string;
+  currentTime: string;
+  todayHours: OpeningHourSlot[];
+  message?: string;
+  messageEn?: string;
+  messageAr?: string;
+}
+
+export interface UpdateOpeningHoursPayload {
+  openingHours?: Array<{
+    day: number;
+    open?: string;
+    close?: string;
+    closed?: boolean;
+  }>;
+  dailyOpen?: string;
+  dailyClose?: string;
+  closedDays?: number[];
+  closedMessageEn?: string;
+  closedMessageAr?: string;
 }
 
 export interface RestaurantSettings {
@@ -28,6 +59,8 @@ export interface RestaurantSettings {
   pausedMessageEn?: string;
   pausedMessageAr?: string;
   pausedMessage?: string;
+  closedMessageEn?: string;
+  closedMessageAr?: string;
   taxPercentage?: number;
   defaultEstimatedDeliveryMinutes?: number;
   allowCustomerCancelWhilePending?: boolean;
@@ -48,10 +81,17 @@ export interface UpdateSettingsPayload {
   acceptingOrders?: boolean;
   pausedMessageEn?: string;
   pausedMessageAr?: string;
+  closedMessageEn?: string;
+  closedMessageAr?: string;
   taxPercentage?: number;
   defaultEstimatedDeliveryMinutes?: number;
   allowCustomerCancelWhilePending?: boolean;
-  openingHours?: OpeningHourSlot[];
+  openingHours?: Array<{
+    day: number;
+    open?: string;
+    close?: string;
+    closed?: boolean;
+  }>;
   rejectionReasons?: string[];
 }
 
@@ -60,10 +100,22 @@ export const getSettings = async (): Promise<RestaurantSettings> => {
   return res.data?.data || res.data;
 };
 
+export const getOpeningHours = async (): Promise<OpeningHoursResponse> => {
+  const res = await clientAxios.get("/settings/opening-hours");
+  return res.data?.data || res.data;
+};
+
 export const updateSettings = async (
   data: UpdateSettingsPayload
 ): Promise<RestaurantSettings> => {
   const res = await clientAxios.patch("/settings", data);
+  return res.data?.data || res.data;
+};
+
+export const updateOpeningHours = async (
+  data: UpdateOpeningHoursPayload
+): Promise<OpeningHoursResponse> => {
+  const res = await clientAxios.patch("/settings/opening-hours", data);
   return res.data?.data || res.data;
 };
 

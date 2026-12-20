@@ -1,5 +1,7 @@
 import { AxiosResponse } from "axios";
 
+export type DashboardRole = "admin" | "manager" | "delivery" | "user" | string;
+
 export interface User {
   _id: string;
   id?: string;
@@ -8,7 +10,7 @@ export interface User {
   email: string;
   phone?: string;
   profileImg?: string;
-  role: "admin" | "manager" | "user" | string;
+  role: DashboardRole;
   roles?: string[];
   active?: boolean;
   createdAt?: string;

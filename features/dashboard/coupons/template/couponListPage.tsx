@@ -12,7 +12,7 @@ import {
   useUpdateCoupon,
   useDeleteCoupon,
 } from "../hooks/useCoupons";
-import { ApiCoupon } from "../api/couponApi";
+import { ApiCoupon, CouponDiscountType } from "../api/couponApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
 
@@ -22,6 +22,7 @@ export default function CouponListPage() {
   const [name, setName] = React.useState("");
   const [descriptionEn, setDescriptionEn] = React.useState("");
   const [descriptionAr, setDescriptionAr] = React.useState("");
+  const [discountType, setDiscountType] = React.useState<CouponDiscountType>("percentage");
   const [discount, setDiscount] = React.useState(15);
   const [expire, setExpire] = React.useState("2026-12-31T23:59:59.000Z");
 
@@ -36,6 +37,7 @@ export default function CouponListPage() {
     setName("");
     setDescriptionEn("");
     setDescriptionAr("");
+    setDiscountType("percentage");
     setDiscount(15);
     setExpire("2026-12-31T23:59:59.000Z");
     setShowModal(true);
@@ -46,17 +48,22 @@ export default function CouponListPage() {
     setName(c.name || "");
     setDescriptionEn(c.descriptionEn || "");
     setDescriptionAr(c.descriptionAr || "");
+    setDiscountType(c.discountType || "percentage");
     setDiscount(c.discount || 15);
     setExpire(c.expire || "2026-12-31T23:59:59.000Z");
     setShowModal(true);
   };
 
+  const isInvalidDiscount =
+    discount < 1 || (discountType === "percentage" && discount > 100);
+
   const handleSave = () => {
-    if (!name.trim() || !expire) return;
+    if (!name.trim() || !expire || isInvalidDiscount) return;
     const payload = {
       name: name.toUpperCase().trim(),
       ...(descriptionEn.trim() ? { descriptionEn: descriptionEn.trim() } : {}),
       ...(descriptionAr.trim() ? { descriptionAr: descriptionAr.trim() } : {}),
+      discountType,
       discount: Number(discount),
       expire,
     };
@@ -82,41 +89,60 @@ export default function CouponListPage() {
     {
       id: "code",
       header: "COUPON CODE",
-      cell: (_, c) => (
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-xs flex items-center justify-center shrink-0">
-            %
-          </div>
-          <div>
-            <span className="font-bold text-sm text-zinc-900 tracking-wide block">
-              {c.name}
-            </span>
-            {(c.descriptionEn || c.descriptionAr) && (
-              <span className="text-xs text-zinc-400">
-                {c.descriptionEn || c.descriptionAr}
+      cell: (_, c) => {
+        const isFixed = c.discountType === "fixed";
+        return (
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+              {isFixed ? "EGP" : "%"}
+            </div>
+            <div>
+              <span className="font-bold text-sm text-zinc-900 tracking-wide block">
+                {c.name}
               </span>
-            )}
+              {(c.descriptionEn || c.descriptionAr) && (
+                <span className="text-xs text-zinc-400">
+                  {c.descriptionEn || c.descriptionAr}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       id: "discount",
       header: "DISCOUNT VALUE",
+      cell: (_, c) => {
+        const isFixed = c.discountType === "fixed";
+        return (
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {isFixed ? `${c.discount} EGP OFF` : `${c.discount}% OFF`}
+          </span>
+        );
+      },
+    },
+    {
+      id: "usage",
+      header: "USAGE",
       cell: (_, c) => (
-        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-          {c.discount}% OFF
+        <span className="text-xs font-semibold text-zinc-600">
+          {c.usageCount ?? 0} use{(c.usageCount ?? 0) === 1 ? "" : "s"}
         </span>
       ),
     },
     {
       id: "expire",
       header: "EXPIRES AT",
-      cell: (_, c) => (
-        <span className="text-xs text-zinc-500">
-          {c.expire ? new Date(c.expire).toLocaleDateString() : "No expiry"}
-        </span>
-      ),
+      cell: (_, c) => {
+        const isExpired = c.expire ? new Date(c.expire).getTime() < Date.now() : false;
+        return (
+          <span className={`text-xs ${isExpired ? "text-rose-600 font-semibold" : "text-zinc-500"}`}>
+            {c.expire ? new Date(c.expire).toLocaleDateString() : "No expiry"}
+            {isExpired ? " (Expired)" : ""}
+          </span>
+        );
+      },
     },
     {
       id: "actions",
@@ -155,7 +181,7 @@ export default function CouponListPage() {
     <div className="flex flex-col min-h-full">
       <PageHeader
         title="Promotional Coupons"
-        description="Create discount vouchers for checkout (e.g. TAKE10, WELCOME20, WEEKEND)."
+        description="Create percentage or fixed EGP discount vouchers for checkout (e.g. TAKE10, SAVE50)."
         actions={
           <Button
             onClick={handleOpenAdd}
@@ -208,7 +234,7 @@ export default function CouponListPage() {
                     Coupon Code *
                   </label>
                   <Input
-                    placeholder="e.g., TAKE20, BURGER50"
+                    placeholder="e.g., TAKE20, SAVE50"
                     value={name}
                     onChange={(e) => setName(e.target.value.toUpperCase())}
                     className="h-10 rounded-xl uppercase font-bold"
@@ -236,19 +262,47 @@ export default function CouponListPage() {
                     className="h-10 rounded-xl"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    Discount Percentage (1-100%) *
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={discount}
-                    onChange={(e) => setDiscount(Number(e.target.value))}
-                    className="h-10 rounded-xl"
-                  />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                      Discount Type *
+                    </label>
+                    <select
+                      value={discountType}
+                      onChange={(e) =>
+                        setDiscountType(e.target.value as CouponDiscountType)
+                      }
+                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none"
+                    >
+                      <option value="percentage">Percentage (%)</option>
+                      <option value="fixed">Fixed Amount (EGP)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                      {discountType === "percentage"
+                        ? "Discount (1 - 100%) *"
+                        : "Discount (EGP) *"}
+                    </label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={discountType === "percentage" ? 100 : undefined}
+                      value={discount}
+                      onChange={(e) => setDiscount(Number(e.target.value))}
+                      className="h-10 rounded-xl"
+                    />
+                  </div>
                 </div>
+                {isInvalidDiscount && (
+                  <p className="text-xs text-rose-600">
+                    {discountType === "percentage"
+                      ? "Percentage discount must be between 1 and 100."
+                      : "Fixed discount must be at least 1 EGP."}
+                  </p>
+                )}
+
                 <div>
                   <label className="text-xs font-semibold text-zinc-700 block mb-1">
                     Expiration Date *
@@ -277,7 +331,7 @@ export default function CouponListPage() {
                 <Button
                   size="sm"
                   onClick={handleSave}
-                  disabled={isPending || !name.trim()}
+                  disabled={isPending || !name.trim() || isInvalidDiscount}
                   className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
                 >
                   {isPending

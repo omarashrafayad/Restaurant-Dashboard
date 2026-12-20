@@ -2,10 +2,10 @@
 import axios, { AxiosInstance } from "axios";
 import { cookies } from "next/headers";
 
-const API_URL =
-  process.env.BACKEND_API_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000/api/v1";
+// const API_URL ="https://api.mohamedelgedawy.com/api/v1";
+ const API_URL ="http://localhost:5000/api/v1";
+
+
 
 export const serverAxios: AxiosInstance = axios.create({
   baseURL: API_URL,

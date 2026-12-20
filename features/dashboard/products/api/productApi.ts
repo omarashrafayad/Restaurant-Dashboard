@@ -14,9 +14,10 @@ export const getProducts = async (
   if (params.limit !== undefined) queryParams.limit = params.limit;
   if (params.keyword && params.keyword.trim()) queryParams.keyword = params.keyword.trim();
   if (params.category && params.category !== "all") queryParams.category = params.category;
-  if (params.subcategory && params.subcategory !== "all") queryParams.subcategory = params.subcategory;
-  if (params.brand && params.brand !== "all") queryParams.brand = params.brand;
   if (params.available !== undefined) queryParams.available = params.available;
+  if (params.minPrice !== undefined) queryParams.minPrice = params.minPrice;
+  if (params.maxPrice !== undefined) queryParams.maxPrice = params.maxPrice;
+  if (params.minRating !== undefined) queryParams.minRating = params.minRating;
   if (params.sort) queryParams.sort = params.sort;
 
   const res = await clientAxios.get("/products/manage", {

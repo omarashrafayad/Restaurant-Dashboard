@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getUsers,
+  getDeliveryDrivers,
   getUserById,
   createUser,
   updateUser,
@@ -20,6 +21,14 @@ export const useUsers = (params: UserQueryParams = {}) => {
   });
 };
 
+export const useDeliveryDrivers = (enabled = true) => {
+  return useQuery({
+    queryKey: ["delivery-drivers"],
+    queryFn: getDeliveryDrivers,
+    enabled,
+  });
+};
+
 export const useUser = (id: string) => {
   return useQuery({
     queryKey: ["user", id],
@@ -34,6 +43,7 @@ export const useCreateUser = () => {
     mutationFn: (data: CreateUserPayload | FormData) => createUser(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["delivery-drivers"] });
       toast.success("Account created successfully!");
     },
     onError: (err: unknown) => {
@@ -54,6 +64,7 @@ export const useUpdateUser = () => {
     }) => updateUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["delivery-drivers"] });
       toast.success("Account updated successfully!");
     },
     onError: (err: unknown) => {
@@ -81,6 +92,7 @@ export const useDeleteUser = () => {
     mutationFn: (id: string) => deleteUser(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["delivery-drivers"] });
       toast.success("Account deleted");
     },
     onError: (err: unknown) => {

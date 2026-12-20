@@ -6,6 +6,14 @@ export interface ApiProductRef {
   image?: string;
 }
 
+export interface ApiProductAddonRef {
+  _id: string;
+  nameEn: string;
+  nameAr?: string;
+  price: number;
+  isAvailable?: boolean;
+}
+
 export interface ApiProduct {
   _id: string;
   id?: string;
@@ -22,21 +30,20 @@ export interface ApiProduct {
   finalPrice?: number;
   activePromotion?: {
     _id?: string;
+    title?: string;
     titleEn?: string;
     titleAr?: string;
     discountPercentage?: number;
+    endDate?: string;
   } | null;
-  quantity?: number;
   sold?: number;
   isAvailable?: boolean;
-  trackStock?: boolean;
   new?: boolean;
   colors?: string[];
   imageCover?: string;
   images?: string[];
   category: ApiProductRef | string;
-  subcategories?: Array<ApiProductRef | string>;
-  brand?: ApiProductRef | string;
+  addons?: Array<ApiProductAddonRef | string>;
   ratingsAverage?: number;
   ratingsQuantity?: number;
   createdAt?: string;
@@ -51,10 +58,7 @@ export interface CreateProductPayload {
   price: number;
   priceAfterDiscount?: number;
   category: string;
-  subcategories?: string[];
-  brand?: string;
-  quantity?: number;
-  trackStock?: boolean;
+  addons?: string[];
   isAvailable?: boolean;
   new?: boolean;
   colors?: string[];
@@ -67,8 +71,9 @@ export interface ProductQueryParams {
   limit?: number;
   keyword?: string;
   category?: string;
-  subcategory?: string;
-  brand?: string;
   available?: boolean;
+  minPrice?: number;
+  maxPrice?: number;
+  minRating?: number;
   sort?: string;
 }

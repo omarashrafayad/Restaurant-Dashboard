@@ -7,14 +7,12 @@ import { Button } from "@/components/ui/button";
 export interface ProductFilterState {
   keyword: string;
   category: string;
-  brand: string;
   available: "all" | "true" | "false";
 }
 
 interface ProductFiltersProps {
   filters: ProductFilterState;
   categories?: Array<{ _id: string; nameEn?: string; name?: string }>;
-  brands?: Array<{ _id: string; nameEn?: string; name?: string }>;
   onFilterChange: (updated: Partial<ProductFilterState>) => void;
   onReset: () => void;
 }
@@ -22,7 +20,6 @@ interface ProductFiltersProps {
 export function ProductFilters({
   filters,
   categories = [],
-  brands = [],
   onFilterChange,
   onReset,
 }: ProductFiltersProps) {
@@ -47,19 +44,6 @@ export function ProductFilters({
         {categories.map((c) => (
           <option key={c._id} value={c._id}>
             {c.nameEn || c.name}
-          </option>
-        ))}
-      </select>
-
-      <select
-        value={filters.brand}
-        onChange={(e) => onFilterChange({ brand: e.target.value })}
-        className="h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none cursor-pointer min-w-[140px]"
-      >
-        <option value="all">All Brands</option>
-        {brands.map((b) => (
-          <option key={b._id} value={b._id}>
-            {b.nameEn || b.name}
           </option>
         ))}
       </select>

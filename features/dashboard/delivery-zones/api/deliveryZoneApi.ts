@@ -23,12 +23,37 @@ export interface CreateDeliveryZonePayload {
   isActive?: boolean;
 }
 
+export interface LocationCheckResult {
+  inDeliveryZone: boolean;
+  message?: string;
+  area?: { key: string; nameEn: string; nameAr: string };
+  zone?: {
+    _id: string;
+    nameEn: string;
+    nameAr?: string;
+    deliveryFee: number;
+    minOrderAmount?: number;
+    estimatedDeliveryMinutes?: number;
+  } | null;
+  allowedAreas?: Array<{ nameEn: string; nameAr: string }>;
+}
+
 export const getDeliveryZones = async (
   page = 1,
   limit = 100
 ): Promise<PaginatedResponse<ApiDeliveryZone>> => {
   const res = await clientAxios.get("/delivery-zones", { params: { page, limit } });
   return normalizePaginatedResponse<ApiDeliveryZone>(res.data, page, limit);
+};
+
+export const checkDeliveryLocation = async (
+  lat: number,
+  lng: number
+): Promise<LocationCheckResult> => {
+  const res = await clientAxios.get("/delivery-zones/check-location", {
+    params: { lat, lng },
+  });
+  return res.data?.data || res.data;
 };
 
 export const createDeliveryZone = async (

@@ -12,6 +12,7 @@ import {
   useUpdateUser,
   useChangeUserPassword,
 } from "../hooks/useUsers";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { cn, resolveImageUrl } from "@/lib/utils";
 
 export function UserTable({
@@ -23,6 +24,8 @@ export function UserTable({
   serverPagination?: any;
   pageSize?: number;
 }) {
+  const currentUser = useAuthStore((s) => s.user);
+  const isAdmin = currentUser?.role === "admin";
   const deleteMutation = useDeleteUser();
   const updateMutation = useUpdateUser();
   const changePasswordMutation = useChangeUserPassword();
@@ -134,6 +137,8 @@ export function UserTable({
                 ? "bg-purple-50 text-purple-700 border-purple-200"
                 : role === "manager"
                 ? "bg-amber-50 text-amber-700 border-amber-200"
+                : role === "delivery"
+                ? "bg-sky-50 text-sky-700 border-sky-200"
                 : "bg-zinc-100 text-zinc-600 border-zinc-200"
             )}
           >
@@ -169,41 +174,42 @@ export function UserTable({
       id: "actions",
       header: "",
       className: "w-28 text-right",
-      cell: (_, u) => (
-        <div className="flex items-center gap-1 justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => handleOpenEdit(u)}
-            className="size-8 text-zinc-500 hover:text-zinc-900 cursor-pointer"
-            title="Edit User"
-          >
-            <Pencil className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setPasswordUser(u);
-              setNewPassword("");
-            }}
-            className="size-8 text-amber-600 hover:bg-amber-50 cursor-pointer"
-            title="Reset Password"
-          >
-            <KeyRound className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => handleDelete(u)}
-            disabled={deleteMutation.isPending}
-            className="size-8 text-red-500 hover:bg-red-50 cursor-pointer"
-            title="Delete User"
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      ),
+      cell: (_, u) =>
+        isAdmin ? (
+          <div className="flex items-center gap-1 justify-end">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleOpenEdit(u)}
+              className="size-8 text-zinc-500 hover:text-zinc-900 cursor-pointer"
+              title="Edit User"
+            >
+              <Pencil className="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setPasswordUser(u);
+                setNewPassword("");
+              }}
+              className="size-8 text-amber-600 hover:bg-amber-50 cursor-pointer"
+              title="Reset Password"
+            >
+              <KeyRound className="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleDelete(u)}
+              disabled={deleteMutation.isPending}
+              className="size-8 text-red-500 hover:bg-red-50 cursor-pointer"
+              title="Delete User"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+        ) : null,
     },
   ];
 
@@ -287,7 +293,8 @@ export function UserTable({
                 >
                   <option value="admin">Admin</option>
                   <option value="manager">Manager</option>
-                  <option value="user">User</option>
+                  <option value="delivery">Delivery Driver</option>
+                  <option value="user">Customer User</option>
                 </select>
               </div>
             </div>

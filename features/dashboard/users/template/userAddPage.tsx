@@ -60,14 +60,15 @@ export default function UserAddPage() {
   const roleOptions = [
     { label: "Admin (Full Control)", value: "admin" },
     { label: "Manager (Kitchen & Orders)", value: "manager" },
+    { label: "Delivery Driver (Assigned Orders)", value: "delivery" },
     { label: "Customer User", value: "user" },
   ];
 
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Add Staff Member"
-        description="Create an admin, kitchen manager, or customer account."
+        title="Add Staff / Delivery Member"
+        description="Create an admin, kitchen manager, delivery driver, or customer account."
         actions={
           <Link href="/users">
             <Button variant="outline" size="sm" className="rounded-xl text-xs gap-1">

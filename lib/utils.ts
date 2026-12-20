@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+const FALLBACK_API_URL = "https://api.mohamedelgedawy.com/api/v1";
+
 export function cn(...inputs: ClassValue[]) {
   try {
     return twMerge(clsx(inputs));
@@ -22,7 +24,7 @@ export function resolveImageUrl(src?: string | null): string | undefined {
   ) {
     return trimmed;
   }
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || FALLBACK_API_URL;
   const origin = apiUrl.replace(/\/api\/v1\/?$/, "").replace(/\/+$/, "");
   const clean = trimmed.replace(/^\/+/, "");
   return clean.startsWith("uploads/") ? `${origin}/${clean}` : `${origin}/uploads/${clean}`;

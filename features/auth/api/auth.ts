@@ -5,10 +5,23 @@ import { cookies } from "next/headers";
 import { AxiosError } from "axios";
 import { AuthActionResult, AuthResponse, User } from "@/features/auth/types/auth.types";
 
-export const loginAction = async (data: { email: string; password: string }): Promise<AuthActionResult> => {
+const ALLOWED_DASHBOARD_ROLES = new Set(["admin", "manager", "delivery"]);
+
+export const loginAction = async (data: {
+  email: string;
+  password: string;
+}): Promise<AuthActionResult> => {
   try {
     const res = await serverAxios.post<AuthResponse>("/auth/login", data);
     const token = res.data.token || res.data.accessToken;
+    const role = res.data.data?.role?.toLowerCase();
+
+    if (!role || !ALLOWED_DASHBOARD_ROLES.has(role)) {
+      return {
+        success: false,
+        error: "This portal is for restaurant staff and delivery drivers only.",
+      };
+    }
 
     if (token) {
       const cookieStore = await cookies();
@@ -20,15 +33,13 @@ export const loginAction = async (data: { email: string; password: string }): Pr
         maxAge: 60 * 60 * 24 * 30, // 30 days
       });
 
-      if (res.data.data?.role) {
-        cookieStore.set({
-          name: "role",
-          value: res.data.data.role,
-          httpOnly: true,
-          path: "/",
-          maxAge: 60 * 60 * 24 * 30,
-        });
-      }
+      cookieStore.set({
+        name: "role",
+        value: role,
+        httpOnly: true,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
     }
 
     return { success: true, data: res.data };

@@ -35,8 +35,13 @@ export default function LoginForm() {
     try {
       const res = await loginAction(data);
       if (res?.success) {
-        toast.success("Welcome back to Take Five Dashboard!");
-        router.push("/overview");
+        const role = res.data?.data?.role?.toLowerCase();
+        toast.success(
+          role === "delivery"
+            ? "Welcome back! Loading your assigned deliveries..."
+            : "Welcome back to Take Five Dashboard!"
+        );
+        router.push(role === "delivery" ? "/delivery" : "/overview");
         router.refresh();
       } else {
         toast.error(res?.error || "Login failed. Please verify credentials.");
@@ -74,7 +79,7 @@ export default function LoginForm() {
             </div>
             <div className="flex items-center gap-3 text-xs font-semibold bg-white/30 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-zinc-950">
               <ShieldCheck className="size-4" />
-              <span>Staff & Management Portal</span>
+              <span>Staff, Management &amp; Delivery Portal</span>
             </div>
           </div>
         </div>
@@ -94,7 +99,7 @@ export default function LoginForm() {
                 Welcome back!
               </h1>
               <p className="text-xs text-zinc-500">
-                Enter your Take Five admin or manager credentials to continue.
+                Enter your Take Five admin, manager, or delivery driver credentials to continue.
               </p>
             </div>
 

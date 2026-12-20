@@ -113,18 +113,31 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       },
       {
         id: "zone",
-        header: "ZONE / ADDRESS",
+        header: "ZONE / DRIVER",
         headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
-        cell: (_, order) => (
-          <div className="flex flex-col">
-            <span className="text-sm text-zinc-700 font-medium">
-              {order.deliveryZone?.name || order.shippingAddress?.city || "Madinaty"}
-            </span>
-            <span className="text-xs text-zinc-400 line-clamp-1 max-w-[140px]">
-              {order.shippingAddress?.details || "Direct Delivery"}
-            </span>
-          </div>
-        ),
+        cell: (_, order) => {
+          const driver =
+            order.delivery && typeof order.delivery === "object"
+              ? order.delivery
+              : undefined;
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm text-zinc-700 font-medium">
+                {order.deliveryZone?.name || order.shippingAddress?.city || "Madinaty"}
+              </span>
+              {driver ? (
+                <span className="text-xs text-indigo-600 font-medium flex items-center gap-1 mt-0.5">
+                  <Truck className="size-3 shrink-0" />
+                  {driver.name}
+                </span>
+              ) : (
+                <span className="text-xs text-zinc-400 line-clamp-1 max-w-[140px]">
+                  {order.shippingAddress?.details || "Direct Delivery"}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "status",

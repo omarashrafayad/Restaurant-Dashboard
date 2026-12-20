@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getOrders,
+  getDeliveryOrders,
   getOrderById,
   acceptOrder,
   rejectOrder,
@@ -19,6 +20,14 @@ export const useOrders = (params: OrderQueryParams = {}) => {
   return useQuery({
     queryKey: ["orders", params],
     queryFn: () => getOrders(params),
+    refetchInterval: 15000,
+  });
+};
+
+export const useDeliveryOrders = (params: OrderQueryParams = {}) => {
+  return useQuery({
+    queryKey: ["delivery-orders", params],
+    queryFn: () => getDeliveryOrders(params),
     refetchInterval: 15000,
   });
 };
@@ -73,19 +82,36 @@ export const useUpdateOrderStatus = () => {
     mutationFn: ({
       orderId,
       status,
+      deliveryId,
+      estimatedDeliveryMinutes,
       reason,
       reasonAr,
     }: {
       orderId: string;
       status: OrderStatus;
+      deliveryId?: string;
+      estimatedDeliveryMinutes?: number;
       reason?: string;
       reasonAr?: string;
-    }) => updateOrderStatus(orderId, status, reason, reasonAr),
+    }) =>
+      updateOrderStatus(orderId, {
+        status,
+        deliveryId,
+        estimatedDeliveryMinutes,
+        reason,
+        reasonAr,
+      }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
       queryClient.invalidateQueries({ queryKey: ["order", variables.orderId] });
       queryClient.invalidateQueries({ queryKey: ["active-orders"] });
-      toast.success("Order status updated");
+      queryClient.invalidateQueries({ queryKey: ["reports-summary"] });
+      toast.success(
+        variables.status === "on_the_way"
+          ? "Driver assigned and order dispatched!"
+          : "Order status updated"
+      );
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Failed to update order status"));
@@ -99,9 +125,11 @@ export const useMarkOrderDelivered = () => {
     mutationFn: (orderId: string) => markOrderDelivered(orderId),
     onSuccess: (_, orderId) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
       queryClient.invalidateQueries({ queryKey: ["order", orderId] });
       queryClient.invalidateQueries({ queryKey: ["active-orders"] });
-      toast.success("Order marked as delivered");
+      queryClient.invalidateQueries({ queryKey: ["reports-summary"] });
+      toast.success("Order marked as delivered!");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Failed to mark delivered"));

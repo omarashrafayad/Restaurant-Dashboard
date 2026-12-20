@@ -8,6 +8,8 @@ export const getUsers = async (
   const queryParams: Record<string, any> = {};
   if (params.page !== undefined) queryParams.page = params.page;
   if (params.limit !== undefined) queryParams.limit = params.limit;
+  if (params.ignoreLimit !== undefined) queryParams.ignoreLimit = params.ignoreLimit;
+  if (params.sort) queryParams.sort = params.sort;
   if (params.keyword && params.keyword.trim()) queryParams.keyword = params.keyword.trim();
 
   const res = await clientAxios.get("/user", {
@@ -15,6 +17,13 @@ export const getUsers = async (
   });
 
   return normalizePaginatedResponse<ApiUser>(res.data, params.page, params.limit);
+};
+
+export const getDeliveryDrivers = async (): Promise<ApiUser[]> => {
+  const res = await getUsers({ ignoreLimit: true });
+  return res.items.filter(
+    (u) => u.role?.toLowerCase() === "delivery" && u.active !== false
+  );
 };
 
 export const getUserById = async (id: string): Promise<ApiUser> => {

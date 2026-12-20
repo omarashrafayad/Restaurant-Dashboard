@@ -2,17 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  Eye,
-  Check,
-  X,
-  Truck,
-  CreditCard,
-  Trash2,
-  Clock,
-  MoreVertical,
-  Loader2,
-} from "lucide-react";
+import { Eye, Check, X, Truck, CreditCard, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useAcceptOrder,
@@ -20,23 +10,27 @@ import {
   useUpdateOrderStatus,
   useMarkOrderDelivered,
   useMarkOrderPaid,
-  useDeleteOrder,
 } from "../hooks/useOrders";
-import { ApiOrder, OrderStatus } from "../types/order.types";
+import { useSettings } from "@/features/dashboard/settings/hooks/useSettings";
+import { ApiOrder } from "../types/order.types";
 import { Input } from "@/components/ui/input";
+import { DispatchDriverModal } from "./DispatchDriverModal";
 
 export function OrderRowActions({ order }: { order: ApiOrder }) {
   const [showAcceptModal, setShowAcceptModal] = React.useState(false);
   const [showRejectModal, setShowRejectModal] = React.useState(false);
-  const [eta, setEta] = React.useState(45);
-  const [rejectReason, setRejectReason] = React.useState("Fully booked at the moment");
+  const [showDispatchModal, setShowDispatchModal] = React.useState(false);
+  const [eta, setEta] = React.useState(order.estimatedDeliveryMinutes ?? 45);
+  const [rejectReason, setRejectReason] = React.useState("خارج نطاق التوصيل");
+
+  const { data: settings } = useSettings(showRejectModal);
+  const presetReasons = settings?.rejectionReasons || [];
 
   const acceptMutation = useAcceptOrder();
   const rejectMutation = useRejectOrder();
   const updateStatusMutation = useUpdateOrderStatus();
   const deliverMutation = useMarkOrderDelivered();
   const payMutation = useMarkOrderPaid();
-  const deleteMutation = useDeleteOrder();
 
   const handleAccept = () => {
     acceptMutation.mutate(
@@ -46,11 +40,14 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
   };
 
   const handleReject = () => {
+    if (!rejectReason.trim()) return;
     rejectMutation.mutate(
-      { orderId: order._id, reason: rejectReason },
+      { orderId: order._id, reason: rejectReason.trim() },
       { onSuccess: () => setShowRejectModal(false) }
     );
   };
+
+  const isVoid = order.status === "rejected" || order.status === "cancelled";
 
   return (
     <div className="flex items-center gap-1.5 justify-end">
@@ -105,14 +102,11 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
         </Button>
       )}
 
-      {/* Preparing status: Mark On The Way */}
+      {/* Preparing status: Assign Driver & Mark On The Way */}
       {order.status === "preparing" && (
         <Button
           size="sm"
-          onClick={() =>
-            updateStatusMutation.mutate({ orderId: order._id, status: "on_the_way" })
-          }
-          disabled={updateStatusMutation.isPending}
+          onClick={() => setShowDispatchModal(true)}
           className="h-8 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs gap-1 cursor-pointer"
         >
           <Truck className="size-3.5" />
@@ -133,8 +127,8 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
         </Button>
       )}
 
-      {/* Mark paid if unpaid */}
-      {!order.isPaid && (
+      {/* Mark paid if unpaid and not rejected/cancelled */}
+      {!order.isPaid && !isVoid && (
         <Button
           variant="ghost"
           size="icon"
@@ -147,15 +141,22 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
         </Button>
       )}
 
+      {/* Dispatch Driver Modal */}
+      <DispatchDriverModal
+        order={order}
+        isOpen={showDispatchModal}
+        onClose={() => setShowDispatchModal(false)}
+      />
+
       {/* Accept Modal */}
       {showAcceptModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-left">
             <h3 className="font-bold text-base text-zinc-900">
               Accept Order #{order.orderNumber || order._id.slice(-4)}
             </h3>
             <p className="text-xs text-zinc-500">
-              Set estimated preparation & delivery time for the customer:
+              Set estimated preparation &amp; delivery time for the customer:
             </p>
             <div className="space-y-1">
               <label className="text-xs font-semibold text-zinc-700">
@@ -195,13 +196,31 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-left">
             <h3 className="font-bold text-base text-red-600">
               Reject Order #{order.orderNumber || order._id.slice(-4)}
             </h3>
             <p className="text-xs text-zinc-500">
               Provide reason for rejecting this order (visible to customer):
             </p>
+            {presetReasons.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {presetReasons.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRejectReason(preset)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer transition-colors ${
+                      rejectReason === preset
+                        ? "bg-rose-50 border-rose-300 text-rose-700 font-semibold"
+                        : "bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            )}
             <Input
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
@@ -220,7 +239,7 @@ export function OrderRowActions({ order }: { order: ApiOrder }) {
               <Button
                 size="sm"
                 onClick={handleReject}
-                disabled={rejectMutation.isPending}
+                disabled={rejectMutation.isPending || !rejectReason.trim()}
                 className="bg-red-600 hover:bg-red-700 text-white rounded-xl cursor-pointer"
               >
                 {rejectMutation.isPending ? "Rejecting..." : "Reject Order"}

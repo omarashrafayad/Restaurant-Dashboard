@@ -1,8 +1,8 @@
 import { useAuthStore } from "@/stores/useAuthStore";
 import axios, { AxiosInstance } from "axios";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+// export const API_URL ="https://api.mohamedelgedawy.com/api/v1";
+export const API_URL ="http://localhost:5000/api/v1";
 
 export const clientAxios: AxiosInstance = axios.create({
   baseURL: API_URL,

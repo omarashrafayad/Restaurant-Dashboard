@@ -1,3 +1,5 @@
+export type UserRole = "admin" | "manager" | "delivery" | "user";
+
 export interface ApiUser {
   _id: string;
   id?: string;
@@ -5,9 +7,10 @@ export interface ApiUser {
   email: string;
   phone?: string;
   profileImg?: string;
-  role: "admin" | "manager" | "user" | string;
+  role: UserRole | string;
   active: boolean;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CreateUserPayload {
@@ -15,12 +18,13 @@ export interface CreateUserPayload {
   email: string;
   password: string;
   phone?: string;
-  role?: "admin" | "manager" | "user" | string;
+  role?: UserRole | string;
 }
 
 export interface UserQueryParams {
   page?: number;
   limit?: number;
   keyword?: string;
-  role?: string;
+  ignoreLimit?: boolean;
+  sort?: string;
 }

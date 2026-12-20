@@ -1,13 +1,17 @@
 import clientAxios from "@/lib/axios/clientAxios";
 import { PaginatedResponse, normalizePaginatedResponse } from "@/types/pagination";
 
+export type CouponDiscountType = "percentage" | "fixed";
+
 export interface ApiCoupon {
   _id: string;
   name: string;
   descriptionEn?: string;
   descriptionAr?: string;
   expire: string;
+  discountType?: CouponDiscountType;
   discount: number;
+  usageCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -17,6 +21,7 @@ export interface CreateCouponPayload {
   descriptionEn?: string;
   descriptionAr?: string;
   expire: string;
+  discountType?: CouponDiscountType;
   discount: number;
 }
 

@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, Upload, X, ImagePlus } from "lucide-react";
+import { Loader2, Save, Upload, X, ImagePlus, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { UniInput } from "@/components/shared/UniInput";
@@ -11,8 +12,7 @@ import { UniSelect } from "@/components/shared/UniSelect";
 import { createProductSchema, CreateProductFormData } from "../schema/product.schema";
 import { ApiProduct } from "../types/product.types";
 import { useCategories } from "@/features/dashboard/categories/hooks/useCategories";
-import { useBrands } from "@/features/dashboard/brands/hooks/useBrands";
-import { useCategorySubcategories } from "@/features/dashboard/subcategories/hooks/useSubcategories";
+import { useAddons } from "@/features/dashboard/addons/hooks/useAddons";
 import { resolveImageUrl } from "@/lib/utils";
 
 interface ProductFormProps {
@@ -44,9 +44,12 @@ export function ProductForm({
   const isEditing = !!initialProduct;
 
   const { data: categoriesRes, isLoading: isCategoriesLoading } = useCategories();
-  const { data: brandsRes, isLoading: isBrandsLoading } = useBrands();
+  const { data: addonsRes, isLoading: isAddonsLoading } = useAddons({
+    limit: 100,
+    sort: "price",
+  });
   const categories = categoriesRes?.items || [];
-  const brands = brandsRes?.items || [];
+  const addons = addonsRes?.items || [];
 
   const [coverFile, setCoverFile] = React.useState<File | null>(null);
   const [coverPreview, setCoverPreview] = React.useState<string | undefined>(
@@ -65,10 +68,7 @@ export function ProductForm({
       price: initialProduct?.price ?? 0,
       priceAfterDiscount: initialProduct?.priceAfterDiscount ?? undefined,
       category: getRefId(initialProduct?.category),
-      subcategories: (initialProduct?.subcategories || []).map(getRefId).filter(Boolean),
-      brand: getRefId(initialProduct?.brand) || "__none__",
-      quantity: initialProduct?.quantity ?? 50,
-      trackStock: initialProduct?.trackStock ?? false,
+      addons: (initialProduct?.addons || []).map(getRefId).filter(Boolean),
       isAvailable: initialProduct?.isAvailable ?? true,
       new: initialProduct?.new ?? false,
       colorsText: (initialProduct?.colors || []).join(", "),
@@ -85,10 +85,7 @@ export function ProductForm({
       price: initialProduct.price ?? 0,
       priceAfterDiscount: initialProduct.priceAfterDiscount ?? undefined,
       category: getRefId(initialProduct.category),
-      subcategories: (initialProduct.subcategories || []).map(getRefId).filter(Boolean),
-      brand: getRefId(initialProduct.brand) || "__none__",
-      quantity: initialProduct.quantity ?? 50,
-      trackStock: initialProduct.trackStock ?? false,
+      addons: (initialProduct.addons || []).map(getRefId).filter(Boolean),
       isAvailable: initialProduct.isAvailable ?? true,
       new: initialProduct.new ?? false,
       colorsText: (initialProduct.colors || []).join(", "),
@@ -108,25 +105,14 @@ export function ProductForm({
     };
   }, [coverPreview, galleryPreviews]);
 
-  const selectedCategory = useWatch({ control: form.control, name: "category" });
-  const selectedSubcategories = useWatch({ control: form.control, name: "subcategories" }) || [];
+  const selectedAddons = useWatch({ control: form.control, name: "addons" }) || [];
 
-  const { data: subcategoriesRes, isLoading: isSubcategoriesLoading } =
-    useCategorySubcategories(selectedCategory);
-  const subcategories = subcategoriesRes?.items || [];
-
-  const handleCategoryChange = (newCatId: string) => {
-    if (newCatId !== selectedCategory) {
-      form.setValue("subcategories", []);
-    }
-  };
-
-  const toggleSubcategory = (subId: string) => {
-    const current = form.getValues("subcategories") || [];
-    const next = current.includes(subId)
-      ? current.filter((id) => id !== subId)
-      : [...current, subId];
-    form.setValue("subcategories", next);
+  const toggleAddon = (addonId: string) => {
+    const current = form.getValues("addons") || [];
+    const next = current.includes(addonId)
+      ? current.filter((id) => id !== addonId)
+      : [...current, addonId];
+    form.setValue("addons", next);
   };
 
   const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -171,21 +157,12 @@ export function ProductForm({
 
     fd.append("category", data.category);
 
-    const subs = data.subcategories || [];
-    if (subs.length > 0 || isEditing) {
-      fd.append("subcategories", JSON.stringify(subs));
-    }
-
-    if (data.brand && data.brand !== "__none__") {
-      fd.append("brand", data.brand);
-    }
-
-    if (data.quantity !== undefined && !Number.isNaN(data.quantity)) {
-      fd.append("quantity", String(data.quantity));
+    const linkedAddons = data.addons || [];
+    if (linkedAddons.length > 0 || isEditing) {
+      fd.append("addons", JSON.stringify(linkedAddons));
     }
 
     fd.append("isAvailable", String(data.isAvailable ?? true));
-    fd.append("trackStock", String(data.trackStock ?? false));
     fd.append("new", String(data.new ?? false));
 
     const colors = (data.colorsText || "")
@@ -211,14 +188,6 @@ export function ProductForm({
     value: c._id,
   }));
 
-  const brandOptions = [
-    { label: "No Brand", value: "__none__" },
-    ...brands.map((b) => ({
-      label: b.nameEn || b.name || "Brand",
-      value: b._id,
-    })),
-  ];
-
   const existingImages = (initialProduct?.images || [])
     .map((img) => resolveImageUrl(img))
     .filter((u): u is string => Boolean(u));
@@ -243,8 +212,8 @@ export function ProductForm({
           />
         </div>
 
-        {/* Category & Brand */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Category & Pricing */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <UniSelect
             control={form.control}
             name="category"
@@ -252,57 +221,9 @@ export function ProductForm({
             placeholder="Select dish category"
             options={categoryOptions}
             isLoading={isCategoriesLoading}
-            onChangeCallback={handleCategoryChange}
             required
           />
-          <UniSelect
-            control={form.control}
-            name="brand"
-            label="Brand (Optional)"
-            placeholder="Select brand"
-            options={brandOptions}
-            isLoading={isBrandsLoading}
-          />
-        </div>
 
-        {/* Subcategories */}
-        {selectedCategory && (
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-2">
-              Subcategories (Optional)
-            </label>
-            {isSubcategoriesLoading ? (
-              <span className="text-xs text-zinc-400">Loading subcategories...</span>
-            ) : subcategories.length === 0 ? (
-              <span className="text-xs text-zinc-400">
-                No subcategories under this category.
-              </span>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {subcategories.map((sub) => {
-                  const checked = selectedSubcategories.includes(sub._id);
-                  return (
-                    <button
-                      key={sub._id}
-                      type="button"
-                      onClick={() => toggleSubcategory(sub._id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                        checked
-                          ? "bg-amber-50 border-brand-orange text-amber-900"
-                          : "bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100"
-                      }`}
-                    >
-                      {sub.nameEn || sub.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Pricing & Quantity */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="text-xs font-semibold text-zinc-700 block mb-1">
               Regular Price (EGP) *
@@ -339,23 +260,53 @@ export function ProductForm({
               </span>
             )}
           </div>
+        </div>
 
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              Stock Quantity
+        {/* Addons / Extras */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-zinc-700 flex items-center gap-1.5">
+              <PlusCircle className="size-3.5 text-brand-orange" />
+              Available Addons / Extras (Optional)
             </label>
-            <input
-              type="number"
-              min="0"
-              className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-              {...form.register("quantity")}
-            />
-            {form.formState.errors.quantity && (
-              <span className="text-xs text-red-500 mt-1 block">
-                {form.formState.errors.quantity.message}
-              </span>
-            )}
+            <Link
+              href="/addons"
+              className="text-[11px] font-semibold text-brand-orange hover:underline"
+            >
+              Manage Addons
+            </Link>
           </div>
+          {isAddonsLoading ? (
+            <span className="text-xs text-zinc-400">Loading addons...</span>
+          ) : addons.length === 0 ? (
+            <span className="text-xs text-zinc-400">
+              No addons configured yet. Add extras in the Addons page first.
+            </span>
+          ) : (
+            <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-zinc-200/80 bg-zinc-50/40">
+              {addons.map((addon) => {
+                const checked = selectedAddons.includes(addon._id);
+                return (
+                  <button
+                    key={addon._id}
+                    type="button"
+                    onClick={() => toggleAddon(addon._id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      checked
+                        ? "bg-amber-50 border-brand-orange text-amber-900 font-semibold"
+                        : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <span>{addon.nameEn}</span>
+                    <span className="text-[11px] opacity-75">+{addon.price} EGP</span>
+                    {!addon.isAvailable && (
+                      <span className="text-[10px] text-zinc-400">(hidden)</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Descriptions */}
@@ -384,11 +335,11 @@ export function ProductForm({
           </div>
         </div>
 
-        {/* Colors */}
+        {/* Variants / Colors */}
         <UniInput
           control={form.control}
           name="colorsText"
-          label="Variants / Colors (Comma-separated, optional)"
+          label="Variants / Options (Comma-separated, optional)"
           placeholder="e.g., Spicy, Regular, Large"
         />
 
@@ -482,15 +433,6 @@ export function ProductForm({
               {...form.register("isAvailable")}
             />
             Available for customer orders
-          </label>
-
-          <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-            <input
-              type="checkbox"
-              className="size-4 rounded text-brand-orange"
-              {...form.register("trackStock")}
-            />
-            Track stock quantity on orders
           </label>
 
           <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">

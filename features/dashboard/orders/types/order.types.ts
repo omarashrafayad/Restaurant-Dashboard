@@ -7,6 +7,15 @@ export type OrderStatus =
   | "rejected"
   | "cancelled";
 
+export interface OrderItemAddon {
+  addon: string | { _id: string; nameEn?: string; nameAr?: string; price?: number };
+  nameEn?: string;
+  nameAr?: string;
+  quantity: number;
+  price: number;
+  total?: number;
+}
+
 export interface OrderItem {
   _id?: string;
   product: string | { _id: string; nameEn?: string; title?: string; imageCover?: string; price: number };
@@ -16,6 +25,8 @@ export interface OrderItem {
   nameAr?: string;
   imageCover?: string;
   quantity: number;
+  addons?: OrderItemAddon[];
+  addonsTotal?: number;
   price: number;
   basePrice?: number;
   lineTotal?: number;
@@ -24,6 +35,8 @@ export interface OrderItem {
 }
 
 export interface ShippingAddress {
+  zone?: string;
+  alias?: string;
   city?: string;
   cityAr?: string;
   details?: string;
@@ -32,20 +45,38 @@ export interface ShippingAddress {
   apartment?: string;
   landmark?: string;
   phone?: string;
+  postalCode?: string;
+  coordinates?: { lat: number; lng: number };
   locationUrl?: string;
 }
 
 export interface StatusChange {
   status: OrderStatus;
   at: string;
-  actor?: "customer" | "restaurant" | "system";
+  by?: string;
+  actor?: "customer" | "restaurant" | "delivery" | "system";
   note?: string;
+}
+
+export interface OrderDeliveryDriver {
+  _id: string;
+  name: string;
+  phone?: string;
+}
+
+export interface OrderRestaurantContact {
+  nameEn?: string;
+  nameAr?: string;
+  phone?: string;
+  secondaryPhone?: string;
+  whatsapp?: string;
 }
 
 export interface ApiOrder {
   _id: string;
   orderNumber?: number;
   user: string | { _id: string; name: string; email: string; phone?: string };
+  delivery?: OrderDeliveryDriver | string;
   customer?: { name?: string; phone?: string; email?: string };
   cartItems: OrderItem[];
   subtotal: number;
@@ -67,9 +98,16 @@ export interface ApiOrder {
   notes?: string;
   rejectionReason?: string;
   cancellationReason?: string;
+  cancelledBy?: "customer" | "restaurant";
   estimatedDeliveryMinutes?: number;
   estimatedDeliveryTime?: string;
   remainingMinutes?: number | null;
+  restaurant?: OrderRestaurantContact;
+  review?: {
+    ratings: number;
+    comment?: string;
+    createdAt?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }
@@ -82,4 +120,17 @@ export interface OrderQueryParams {
   date?: string;
   keyword?: string;
   sort?: string;
+}
+
+export function getOrderMapUrl(address?: ShippingAddress): string | undefined {
+  if (!address) return undefined;
+  if (address.locationUrl) return address.locationUrl;
+  if (
+    address.coordinates &&
+    typeof address.coordinates.lat === "number" &&
+    typeof address.coordinates.lng === "number"
+  ) {
+    return `https://www.google.com/maps?q=${address.coordinates.lat},${address.coordinates.lng}`;
+  }
+  return undefined;
 }

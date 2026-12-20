@@ -12,8 +12,11 @@ import {
   useMarkAllRead,
 } from "../hooks/useNotifications";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 export default function NotificationsPage() {
+  const user = useAuthStore((s) => s.user);
+  const canBroadcast = user?.role === "admin" || user?.role === "manager";
   const [showBroadcastModal, setShowBroadcastModal] = React.useState(false);
   const [titleEn, setTitleEn] = React.useState("");
   const [titleAr, setTitleAr] = React.useState("");
@@ -50,8 +53,12 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="Notifications & Broadcast"
-        description="Send push announcements to customer mobile devices and monitor order alerts."
+        title={canBroadcast ? "Notifications & Broadcast" : "Notifications"}
+        description={
+          canBroadcast
+            ? "Send push announcements to customer mobile devices and monitor order alerts."
+            : "Stay updated with order alerts and announcements."
+        }
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -64,13 +71,15 @@ export default function NotificationsPage() {
               <CheckCheck className="size-4" />
               Mark All Read
             </Button>
-            <Button
-              onClick={() => setShowBroadcastModal(true)}
-              className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
-            >
-              <Megaphone className="size-4" />
-              Broadcast to Customers
-            </Button>
+            {canBroadcast && (
+              <Button
+                onClick={() => setShowBroadcastModal(true)}
+                className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+              >
+                <Megaphone className="size-4" />
+                Broadcast to Customers
+              </Button>
+            )}
           </div>
         }
       />

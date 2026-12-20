@@ -5,17 +5,23 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
-import { Plus, MapPin, Trash2, Pencil, X } from "lucide-react";
+import { Plus, MapPin, Trash2, Pencil, X, Compass, CheckCircle2, XCircle } from "lucide-react";
 import {
   useDeliveryZones,
   useCreateDeliveryZone,
   useUpdateDeliveryZone,
   useDeleteDeliveryZone,
 } from "../hooks/useDeliveryZones";
-import { ApiDeliveryZone } from "../api/deliveryZoneApi";
+import {
+  ApiDeliveryZone,
+  checkDeliveryLocation,
+  LocationCheckResult,
+} from "../api/deliveryZoneApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/components/shared/globalErrorMessage";
 
 export default function DeliveryZoneListPage() {
   const [showModal, setShowModal] = React.useState(false);
@@ -27,6 +33,29 @@ export default function DeliveryZoneListPage() {
   const [estimatedDeliveryMinutes, setEstimatedDeliveryMinutes] = React.useState(40);
   const [minOrderAmount, setMinOrderAmount] = React.useState(0);
   const [isActive, setIsActive] = React.useState(true);
+
+  const [testLat, setTestLat] = React.useState("30.095");
+  const [testLng, setTestLng] = React.useState("31.635");
+  const [checkingLoc, setCheckingLoc] = React.useState(false);
+  const [locResult, setLocResult] = React.useState<LocationCheckResult | null>(null);
+
+  const handleCheckLocation = async () => {
+    const lat = Number(testLat);
+    const lng = Number(testLng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      toast.error("Enter valid numeric latitude and longitude");
+      return;
+    }
+    try {
+      setCheckingLoc(true);
+      const res = await checkDeliveryLocation(lat, lng);
+      setLocResult(res);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to verify coordinates"));
+    } finally {
+      setCheckingLoc(false);
+    }
+  };
 
   const { data: response, isLoading } = useDeliveryZones();
   const zones = response?.items || [];
@@ -191,7 +220,74 @@ export default function DeliveryZoneListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
+      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full space-y-6">
+        {/* GPS Location Coverage Checker */}
+        <div className="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
+                <Compass className="size-4 text-brand-orange" />
+                GPS Location Coverage Checker
+              </h3>
+              <p className="text-xs text-zinc-500">
+                Verify whether customer coordinates fall within supported geo-zones (Madinaty & El Shorouk).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={testLat}
+                onChange={(e) => setTestLat(e.target.value)}
+                placeholder="Latitude (e.g. 30.095)"
+                className="h-9 w-36 rounded-xl text-xs"
+              />
+              <Input
+                value={testLng}
+                onChange={(e) => setTestLng(e.target.value)}
+                placeholder="Longitude (e.g. 31.635)"
+                className="h-9 w-36 rounded-xl text-xs"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleCheckLocation}
+                disabled={checkingLoc}
+                className="h-9 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                {checkingLoc ? "Checking..." : "Check GPS"}
+              </Button>
+            </div>
+          </div>
+
+          {locResult && (
+            <div
+              className={cn(
+                "p-3 rounded-xl border text-xs flex items-center gap-2",
+                locResult.inDeliveryZone
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              )}
+            >
+              {locResult.inDeliveryZone ? (
+                <>
+                  <CheckCircle2 className="size-4 shrink-0" />
+                  <span>
+                    Inside <strong>{locResult.area?.nameEn}</strong> ({locResult.area?.nameAr})
+                    {locResult.zone
+                      ? ` • Fee: ${locResult.zone.deliveryFee} EGP • ETA: ~${locResult.zone.estimatedDeliveryMinutes ?? 40} mins`
+                      : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <XCircle className="size-4 shrink-0" />
+                  <span>{locResult.message || "Coordinates are outside supported delivery areas."}</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
         {isLoading ? (
           <LoadingSpinner title="Loading delivery zones..." />
         ) : (
