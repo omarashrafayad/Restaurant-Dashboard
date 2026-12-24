@@ -7,9 +7,14 @@ import { Button } from "@/components/ui/button";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import { Star, Trash2 } from "lucide-react";
-import { useReviews, useOrderReviews, useDeleteReview } from "../hooks/useReviews";
+import {
+  useReviews,
+  useOrderReviews,
+  useDeleteReview,
+} from "../hooks/useReviews";
 import { ApiReview, ApiOrderReview } from "../api/reviewApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import { AppSelect } from "@/components/shared/UniSelect";
 
 export default function ReviewsPage() {
   const locale = useLocale();
@@ -18,9 +23,14 @@ export default function ReviewsPage() {
 
   const [tab, setTab] = React.useState<"orders" | "products">("orders");
   const [page, setPage] = React.useState(1);
-  const [maxRating, setMaxRating] = React.useState<number | undefined>(undefined);
+  const [maxRating, setMaxRating] = React.useState<number | undefined>(
+    undefined
+  );
 
-  const { data: orderRevRes, isLoading: isOrderLoading } = useOrderReviews(page, maxRating);
+  const { data: orderRevRes, isLoading: isOrderLoading } = useOrderReviews(
+    page,
+    maxRating
+  );
   const { data: productRevRes, isLoading: isProductLoading } = useReviews(page);
   const deleteMutation = useDeleteReview();
 
@@ -29,7 +39,7 @@ export default function ReviewsPage() {
       id: "customer",
       header: t("table.customer"),
       cell: (_, r) => (
-        <span className="font-semibold text-sm text-zinc-900">
+        <span className="font-bold text-sm text-stone-900">
           {r.user?.name || tCommon("roles.user")}
         </span>
       ),
@@ -38,7 +48,7 @@ export default function ReviewsPage() {
       id: "product",
       header: t("table.dish"),
       cell: (_, r) => (
-        <span className="text-xs text-zinc-600">
+        <span className="text-xs font-medium text-stone-600">
           {r.product?.nameEn || r.product?.title || "—"}
         </span>
       ),
@@ -47,18 +57,20 @@ export default function ReviewsPage() {
       id: "rating",
       header: t("table.rating"),
       cell: (_, r) => (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {Array.from({ length: 5 }).map((_, i) => (
             <Star
               key={i}
               className={`size-3.5 ${
                 i < (r.ratings || 5)
-                  ? "fill-amber-400 text-amber-400"
-                  : "text-zinc-200"
+                  ? "fill-brand-gold text-brand-gold"
+                  : "text-stone-200"
               }`}
             />
           ))}
-          <span className="text-xs font-bold text-zinc-700 ms-1.5">{r.ratings}/5</span>
+          <span className="text-xs font-bold text-stone-700 ms-1.5">
+            {r.ratings}/5
+          </span>
         </div>
       ),
     },
@@ -66,7 +78,7 @@ export default function ReviewsPage() {
       id: "comment",
       header: t("table.comment"),
       cell: (_, r) => (
-        <p className="text-xs text-zinc-600 line-clamp-2 max-w-sm">
+        <p className="text-xs text-stone-600 line-clamp-2 max-w-sm whitespace-normal">
           {r.title || "—"}
         </p>
       ),
@@ -97,7 +109,7 @@ export default function ReviewsPage() {
       id: "order",
       header: t("table.order"),
       cell: (_, r) => (
-        <span className="font-bold text-sm text-zinc-900">
+        <span className="font-extrabold text-sm text-primary">
           #{r.orderNumber || r._id.slice(-4)}
         </span>
       ),
@@ -107,10 +119,10 @@ export default function ReviewsPage() {
       header: t("table.customer"),
       cell: (_, r) => (
         <div>
-          <span className="font-semibold text-sm text-zinc-900 block">
+          <span className="font-bold text-sm text-stone-900 block">
             {r.customer?.name || tCommon("roles.user")}
           </span>
-          <span className="text-xs text-zinc-400" dir="ltr">
+          <span className="text-xs text-stone-400" dir="ltr">
             {r.customer?.phone || "—"}
           </span>
         </div>
@@ -120,18 +132,18 @@ export default function ReviewsPage() {
       id: "rating",
       header: t("table.rating"),
       cell: (_, r) => (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {Array.from({ length: 5 }).map((_, i) => (
             <Star
               key={i}
               className={`size-3.5 ${
                 i < (r.review?.ratings || 5)
-                  ? "fill-amber-400 text-amber-400"
-                  : "text-zinc-200"
+                  ? "fill-brand-gold text-brand-gold"
+                  : "text-stone-200"
               }`}
             />
           ))}
-          <span className="text-xs font-bold text-zinc-700 ms-1.5">
+          <span className="text-xs font-bold text-stone-700 ms-1.5">
             {r.review?.ratings}/5
           </span>
         </div>
@@ -141,7 +153,7 @@ export default function ReviewsPage() {
       id: "comment",
       header: t("table.comment"),
       cell: (_, r) => (
-        <p className="text-xs text-zinc-600 line-clamp-2 max-w-sm">
+        <p className="text-xs text-stone-600 line-clamp-2 max-w-sm whitespace-normal">
           {r.review?.comment || "—"}
         </p>
       ),
@@ -150,7 +162,7 @@ export default function ReviewsPage() {
       id: "date",
       header: t("table.ratedAt"),
       cell: (_, r) => (
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-stone-500">
           {r.review?.createdAt
             ? new Date(r.review.createdAt).toLocaleDateString(
                 locale === "ar" ? "ar-EG" : undefined
@@ -170,29 +182,33 @@ export default function ReviewsPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 p-1 bg-stone-100 rounded-xl w-full sm:w-auto">
             <Button
-              variant={tab === "orders" ? "default" : "outline"}
+              variant={tab === "orders" ? "default" : "ghost"}
               size="sm"
               onClick={() => {
                 setTab("orders");
                 setPage(1);
               }}
-              className={`rounded-xl text-xs cursor-pointer ${
-                tab === "orders" ? "bg-brand-orange text-white" : ""
+              className={`flex-1 sm:flex-initial rounded-lg text-xs cursor-pointer ${
+                tab === "orders"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-stone-600 hover:text-stone-900"
               }`}
             >
               {t("orderReviewsTab")}
             </Button>
             <Button
-              variant={tab === "products" ? "default" : "outline"}
+              variant={tab === "products" ? "default" : "ghost"}
               size="sm"
               onClick={() => {
                 setTab("products");
                 setPage(1);
               }}
-              className={`rounded-xl text-xs cursor-pointer ${
-                tab === "products" ? "bg-brand-orange text-white" : ""
+              className={`flex-1 sm:flex-initial rounded-lg text-xs cursor-pointer ${
+                tab === "products"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-stone-600 hover:text-stone-900"
               }`}
             >
               {t("dishReviewsTab")}
@@ -201,22 +217,26 @@ export default function ReviewsPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full space-y-4">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full space-y-4">
         {tab === "orders" && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-600">{t("filterRating")}</span>
-            <select
-              value={maxRating ?? ""}
-              onChange={(e) => {
-                setMaxRating(e.target.value ? Number(e.target.value) : undefined);
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-semibold text-stone-600">
+              {t("filterRating")}
+            </span>
+            <AppSelect
+              value={maxRating ? String(maxRating) : "all"}
+              onValueChange={(val) => {
+                setMaxRating(val && val !== "all" ? Number(val) : undefined);
                 setPage(1);
               }}
-              className="h-9 px-3 rounded-xl border border-zinc-200 bg-white text-xs"
-            >
-              <option value="">{t("allRatings")}</option>
-              <option value="2">{t("twoStarsBelow")}</option>
-              <option value="3">{t("threeStarsBelow")}</option>
-            </select>
+              size="sm"
+              options={[
+                { value: "all", label: t("allRatings") },
+                { value: "2", label: t("twoStarsBelow") },
+                { value: "3", label: t("threeStarsBelow") },
+              ]}
+              className="w-56"
+            />
           </div>
         )}
 
@@ -241,7 +261,6 @@ export default function ReviewsPage() {
                 description={t("table.emptyOrdersDesc")}
               />
             }
-            className="rounded-2xl border-zinc-200/80 shadow-2xs"
           />
         ) : (
           <UniTable
@@ -262,7 +281,6 @@ export default function ReviewsPage() {
                 description={t("table.emptyDishesDesc")}
               />
             }
-            className="rounded-2xl border-zinc-200/80 shadow-2xs"
           />
         )}
       </main>

@@ -15,7 +15,8 @@ import GlobalError from "@/components/shared/globalerror";
 export default function CategoryListPage() {
   const t = useTranslations("categories");
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [selectedCategory, setSelectedCategory] = React.useState<ApiCategory | null>(null);
+  const [selectedCategory, setSelectedCategory] =
+    React.useState<ApiCategory | null>(null);
 
   const { data: response, isLoading, isError } = useCategories();
   const categories = response?.items || [];
@@ -38,7 +39,7 @@ export default function CategoryListPage() {
         actions={
           <Button
             onClick={handleOpenAdd}
-            className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-sm shadow-primary/20"
           >
             <Plus className="size-4 stroke-[2.5]" />
             {t("newCategory")}
@@ -46,7 +47,7 @@ export default function CategoryListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
           <LoadingSpinner title={t("loading")} />
         ) : isError ? (

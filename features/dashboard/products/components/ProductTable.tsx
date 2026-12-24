@@ -23,7 +23,11 @@ export interface ProductTableProps {
   pageSize?: number;
 }
 
-export function ProductTable({ data, serverPagination, pageSize }: ProductTableProps) {
+export function ProductTable({
+  data,
+  serverPagination,
+  pageSize,
+}: ProductTableProps) {
   const locale = useLocale();
   const t = useTranslations("products");
   const tCommon = useTranslations("common");
@@ -34,7 +38,6 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       {
         id: "product",
         header: t("table.dishProduct"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const title = pickLocalized(
             locale,
@@ -55,13 +58,18 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
               : desc
               ? desc.slice(0, 45) + (desc.length > 45 ? "..." : "")
               : undefined;
-          return <ProductCell image={p.imageCover} title={title} subtitle={subtitle} />;
+          return (
+            <ProductCell
+              image={p.imageCover}
+              title={title}
+              subtitle={subtitle}
+            />
+          );
         },
       },
       {
         id: "category",
         header: t("table.category"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const categoryName =
             typeof p.category === "object"
@@ -73,7 +81,7 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
                 )
               : "—";
           return (
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 border border-stone-200/70">
               {categoryName}
             </span>
           );
@@ -82,7 +90,6 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       {
         id: "price",
         header: t("table.price"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const effective =
             typeof p.finalPrice === "number"
@@ -94,13 +101,13 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
 
           return (
             <div className="flex flex-col">
-              <span className="text-sm font-bold text-zinc-900">
+              <span className="text-sm font-extrabold text-stone-900">
                 {hasDiscount ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-brand-orange">
+                    <span className="text-primary">
                       {effective} {currency}
                     </span>
-                    <span className="text-xs line-through text-zinc-400 font-normal">
+                    <span className="text-xs line-through text-stone-400 font-normal">
                       {p.price} {currency}
                     </span>
                   </div>
@@ -109,7 +116,7 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
                 )}
               </span>
               {p.activePromotion && (
-                <span className="text-[11px] text-emerald-600 font-medium">
+                <span className="text-[11px] text-emerald-600 font-semibold">
                   {t("table.promoBadge", {
                     percent: p.activePromotion.discountPercentage ?? 0,
                   })}
@@ -122,17 +129,16 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       {
         id: "addons",
         header: t("table.addonsSold"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const addonsCount = p.addons?.length || 0;
           return (
             <div className="flex flex-col text-xs">
-              <span className="text-zinc-700 font-medium">
+              <span className="text-stone-700 font-medium">
                 {addonsCount > 0
                   ? t("table.extrasCount", { count: addonsCount })
                   : t("table.noExtras")}
               </span>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-stone-400">
                 {t("table.soldCount", { count: p.sold ?? 0 })}
               </span>
             </div>
@@ -142,29 +148,28 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
       {
         id: "availability",
         header: t("table.status"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, p) => {
           const isAvailable = p.isAvailable !== false;
           return (
             <div className="flex items-center gap-1.5">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border",
+                  "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
                   isAvailable
-                    ? "text-emerald-700 bg-emerald-50 border-emerald-200/60"
-                    : "text-zinc-600 bg-zinc-100 border-zinc-200"
+                    ? "text-emerald-700 bg-emerald-50 border-emerald-200/70"
+                    : "text-stone-600 bg-stone-100 border-stone-200"
                 )}
               >
                 <span
                   className={cn(
                     "size-1.5 rounded-full",
-                    isAvailable ? "bg-emerald-500" : "bg-zinc-400"
+                    isAvailable ? "bg-emerald-500" : "bg-stone-400"
                   )}
                 />
                 {isAvailable ? tCommon("available") : tCommon("unavailable")}
               </span>
               {p.new && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-gold/25 text-amber-900 border border-brand-gold/40">
                   {t("table.newBadge")}
                 </span>
               )}
@@ -200,7 +205,6 @@ export function ProductTable({ data, serverPagination, pageSize }: ProductTableP
             actionHref="/products/add"
           />
         }
-        className="rounded-2xl border-zinc-200/80 shadow-2xs"
       />
     </div>
   );

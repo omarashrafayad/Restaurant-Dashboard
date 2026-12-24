@@ -23,7 +23,12 @@ export function CategoryTable({ data, onEdit }: CategoryTableProps) {
 
   const handleDelete = React.useCallback(
     (c: ApiCategory) => {
-      const label = pickLocalized(locale, c.nameEn || c.name, c.nameAr, "Category");
+      const label = pickLocalized(
+        locale,
+        c.nameEn || c.name,
+        c.nameAr,
+        "Category"
+      );
       if (confirm(t("table.deleteConfirm", { name: label }))) {
         deleteMutation.mutate(c._id);
       }
@@ -36,15 +41,23 @@ export function CategoryTable({ data, onEdit }: CategoryTableProps) {
       {
         id: "name",
         header: t("table.name"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, c) => {
-          const primary = pickLocalized(locale, c.nameEn || c.name, c.nameAr, "Category");
+          const primary = pickLocalized(
+            locale,
+            c.nameEn || c.name,
+            c.nameAr,
+            "Category"
+          );
           const secondary = locale === "ar" ? c.nameEn || c.name : c.nameAr;
           return (
             <ProductCell
               image={c.image}
               title={primary}
-              subtitle={secondary && secondary !== primary ? secondary : `ID: ${c._id.slice(-6)}`}
+              subtitle={
+                secondary && secondary !== primary
+                  ? secondary
+                  : `ID: ${c._id.slice(-6)}`
+              }
             />
           );
         },
@@ -52,11 +65,12 @@ export function CategoryTable({ data, onEdit }: CategoryTableProps) {
       {
         id: "created",
         header: t("table.createdAt"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, c) => (
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-stone-500">
             {c.createdAt
-              ? new Date(c.createdAt).toLocaleDateString(locale === "ar" ? "ar-EG" : undefined)
+              ? new Date(c.createdAt).toLocaleDateString(
+                  locale === "ar" ? "ar-EG" : undefined
+                )
               : tCommon("active")}
           </span>
         ),
@@ -71,7 +85,7 @@ export function CategoryTable({ data, onEdit }: CategoryTableProps) {
               variant="ghost"
               size="icon"
               onClick={() => onEdit(c)}
-              className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 cursor-pointer"
+              className="size-8 rounded-lg text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
             >
               <Pencil className="size-4" />
             </Button>
@@ -105,7 +119,6 @@ export function CategoryTable({ data, onEdit }: CategoryTableProps) {
             description={t("table.emptyDescription")}
           />
         }
-        className="rounded-2xl border-zinc-200/80 shadow-2xs"
       />
     </div>
   );

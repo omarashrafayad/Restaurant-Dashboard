@@ -76,7 +76,10 @@ export function PageHeader({
   const displayName = user?.fullName || user?.name || tNav("brandName");
   const rawRole = user?.role?.toLowerCase();
   const displayRole =
-    rawRole === "admin" || rawRole === "manager" || rawRole === "delivery" || rawRole === "user"
+    rawRole === "admin" ||
+    rawRole === "manager" ||
+    rawRole === "delivery" ||
+    rawRole === "user"
       ? tCommon(`roles.${rawRole}`)
       : user?.role?.toUpperCase() || "";
   const isDelivery = rawRole === "delivery";
@@ -84,124 +87,127 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "w-full flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 px-6 md:px-8 border-b border-zinc-200/70 bg-white/70 backdrop-blur-xs sticky top-0 z-20",
+        "w-full flex flex-col md:flex-row md:items-center justify-between gap-3.5 py-4 px-4 sm:px-6 md:px-8 md:py-5 border-b border-stone-200/80 bg-white/85 backdrop-blur-md md:sticky md:top-0 z-20",
         className
       )}
     >
-      {/* Left side: Page Title and Description */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-zinc-900 tracking-tight leading-tight">
+      {/* Page Title & Description */}
+      <div className="flex flex-col gap-0.5 min-w-0">
+        <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight leading-tight truncate">
           {title}
         </h1>
         {description && (
-          <p className="text-sm text-zinc-500 font-normal leading-normal">
+          <p className="text-xs sm:text-sm text-stone-500 font-normal leading-relaxed line-clamp-2">
             {description}
           </p>
         )}
       </div>
 
-      {/* Right side: Actions / Language / Notifications & User Profile */}
-      <div className="flex flex-wrap items-center gap-2.5 self-end md:self-auto">
-        {actions}
+      {/* Actions / Language / Notifications / Profile */}
+      <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
+        {actions && (
+          <div className="flex flex-wrap items-center gap-2 flex-1 md:flex-initial">
+            {actions}
+          </div>
+        )}
 
-        {/* Language Switcher */}
-        <LanguageSwitcher className="hidden md:flex" />
+        <div className="hidden md:flex items-center gap-2">
+          {/* Language Switcher */}
+          <LanguageSwitcher />
 
-        {/* Notification Bell */}
-        <Link
-          href="/notifications"
-          aria-label={tNav("notificationsShort")}
-          className="relative size-10 rounded-xl border border-zinc-200/80 bg-white flex items-center justify-center text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors shadow-2xs cursor-pointer"
-        >
-          <Bell className="size-4" />
-          <span className="absolute top-2.5 end-2.5 size-2 rounded-full bg-brand-orange ring-2 ring-white" />
-        </Link>
-
-        {/* User Profile Pill with Interactive Dropdown */}
-        <div ref={dropdownRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setIsDropdownOpen((prev) => !prev)}
-            aria-expanded={isDropdownOpen}
-            aria-haspopup="true"
-            className={cn(
-              "flex items-center gap-2.5 ps-1.5 pe-3 py-1.5 rounded-full border bg-white hover:bg-zinc-50 transition-all shadow-2xs cursor-pointer select-none",
-              isDropdownOpen
-                ? "border-brand-orange/60 ring-2 ring-brand-orange/10 bg-zinc-50"
-                : "border-zinc-200/80"
-            )}
+          {/* Notification Bell */}
+          <Link
+            href="/notifications"
+            aria-label={tNav("notificationsShort")}
+            className="relative size-10 rounded-xl border border-stone-200/90 bg-white flex items-center justify-center text-stone-600 hover:bg-primary/[0.05] hover:text-primary hover:border-primary/30 transition-all shadow-2xs cursor-pointer"
           >
-            <div className="relative size-7 rounded-full overflow-hidden shrink-0 border border-zinc-200 bg-amber-50 flex items-center justify-center font-bold text-xs text-amber-700">
-              {user?.profileImg ? (
-                <img
-                  src={user.profileImg}
-                  alt={displayName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                displayName.slice(0, 2).toUpperCase()
-              )}
-            </div>
-            <span className="text-xs font-semibold text-zinc-900 max-w-[120px] truncate">
-              {displayName}
-            </span>
-            <ChevronDown
+            <Bell className="size-4" />
+            <span className="absolute top-2.5 end-2.5 size-2 rounded-full bg-primary ring-2 ring-white" />
+          </Link>
+
+          {/* User Profile Pill with Interactive Dropdown */}
+          <div ref={dropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsDropdownOpen((prev) => !prev)}
+              aria-expanded={isDropdownOpen}
+              aria-haspopup="true"
               className={cn(
-                "size-3.5 text-zinc-400 ms-0.5 transition-transform duration-200",
-                isDropdownOpen && "rotate-180 text-zinc-700"
+                "flex items-center gap-2.5 ps-1.5 pe-3 py-1.5 rounded-full border bg-white hover:bg-stone-50 transition-all shadow-2xs cursor-pointer select-none",
+                isDropdownOpen
+                  ? "border-primary/50 ring-3 ring-primary/10 bg-stone-50"
+                  : "border-stone-200/90"
               )}
-            />
-          </button>
-
-          {/* User Menu Dropdown */}
-          {isDropdownOpen && (
-            <div className="absolute end-0 top-full mt-2 w-64 rounded-2xl border border-zinc-200/90 bg-white p-1.5 shadow-xl shadow-zinc-950/8 z-50 animate-in fade-in-50 zoom-in-95 duration-150">
-              {/* User Info Header */}
-              <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-zinc-50/80 border border-zinc-100 mb-1">
-                <div className="relative size-8 rounded-full overflow-hidden shrink-0 border border-zinc-200 bg-amber-50 flex items-center justify-center font-bold text-xs text-amber-700">
-                  {displayName.slice(0, 2).toUpperCase()}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-xs font-bold text-zinc-900 truncate">
-                    {displayName}
-                  </span>
-                  <span className="text-[11px] text-amber-700 font-semibold tracking-wide">
-                    {displayRole}
-                  </span>
-                </div>
-              </div>
-
-              {/* Settings Link (staff only) */}
-              {!isDelivery && (
-                <>
-                  <Link
-                    href="/settings"
-                    onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/70 transition-colors"
-                  >
-                    <Settings className="size-4 text-zinc-400" />
-                    <span>{tNav("settings")}</span>
-                  </Link>
-                  <div className="h-px bg-zinc-100 my-1" />
-                </>
-              )}
-
-              {/* Logout Option */}
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer text-start disabled:opacity-60"
-              >
-                {isLoggingOut ? (
-                  <Loader2 className="size-4 animate-spin text-red-500" />
+            >
+              <div className="relative size-7 rounded-full overflow-hidden shrink-0 border border-primary/20 bg-primary/10 flex items-center justify-center font-bold text-xs text-primary">
+                {user?.profileImg ? (
+                  <img
+                    src={user.profileImg}
+                    alt={displayName}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                  <LogOut className="size-4 text-red-500" />
+                  displayName.slice(0, 2).toUpperCase()
                 )}
-                <span>{isLoggingOut ? tNav("loggingOut") : tNav("logout")}</span>
-              </button>
-            </div>
-          )}
+              </div>
+              <span className="text-xs font-semibold text-stone-900 max-w-[120px] truncate">
+                {displayName}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 text-stone-400 ms-0.5 transition-transform duration-200",
+                  isDropdownOpen && "rotate-180 text-primary"
+                )}
+              />
+            </button>
+
+            {/* User Menu Dropdown */}
+            {isDropdownOpen && (
+              <div className="absolute end-0 top-full mt-2 w-64 rounded-2xl border border-stone-200/90 bg-white p-1.5 shadow-xl shadow-stone-950/10 z-50 animate-in fade-in-50 zoom-in-95 duration-150">
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-stone-50/90 border border-stone-100 mb-1">
+                  <div className="relative size-9 rounded-full overflow-hidden shrink-0 border border-primary/20 bg-primary/10 flex items-center justify-center font-bold text-xs text-primary">
+                    {displayName.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-bold text-stone-900 truncate">
+                      {displayName}
+                    </span>
+                    <span className="text-[11px] text-primary font-semibold tracking-wide">
+                      {displayRole}
+                    </span>
+                  </div>
+                </div>
+
+                {!isDelivery && (
+                  <>
+                    <Link
+                      href="/settings"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100/70 transition-colors"
+                    >
+                      <Settings className="size-4 text-stone-400" />
+                      <span>{tNav("settings")}</span>
+                    </Link>
+                    <div className="h-px bg-stone-100 my-1" />
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer text-start disabled:opacity-60"
+                >
+                  {isLoggingOut ? (
+                    <Loader2 className="size-4 animate-spin text-red-500" />
+                  ) : (
+                    <LogOut className="size-4 text-red-500" />
+                  )}
+                  <span>{isLoggingOut ? tNav("loggingOut") : tNav("logout")}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

@@ -21,7 +21,11 @@ export default function ProductEditPage() {
   const tCommon = useTranslations("common");
   const productId = params?.id as string;
 
-  const { data: product, isLoading: isProductLoading, isError } = useProduct(productId);
+  const {
+    data: product,
+    isLoading: isProductLoading,
+    isError,
+  } = useProduct(productId);
   const updateMutation = useUpdateProduct();
 
   if (isProductLoading) return <LoadingSpinner title={t("loadingSingle")} />;
@@ -60,17 +64,15 @@ export default function ProductEditPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-4xl w-full">
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs">
-          <ProductForm
-            initialProduct={product}
-            isSubmitting={updateMutation.isPending}
-            submitLabel={tCommon("saveChanges")}
-            submittingLabel={t("savingChanges")}
-            onSubmitFormData={handleUpdate}
-            onCancel={() => router.push("/products")}
-          />
-        </div>
+      <main className="flex-1 p-4 sm:p-6 md:p-8 w-full">
+        <ProductForm
+          initialProduct={product}
+          isSubmitting={updateMutation.isPending}
+          submitLabel={tCommon("saveChanges")}
+          submittingLabel={t("savingChanges")}
+          onSubmitFormData={handleUpdate}
+          onCancel={() => router.push("/products")}
+        />
       </main>
     </div>
   );

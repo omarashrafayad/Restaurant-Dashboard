@@ -22,10 +22,7 @@ export default function DashboardOverviewPage() {
     isError: isSummaryError,
   } = useReportsSummary();
 
-  const {
-    data: activeOrders,
-    isLoading: isOrdersLoading,
-  } = useActiveOrders();
+  const { data: activeOrders, isLoading: isOrdersLoading } = useActiveOrders();
 
   return (
     <div className="flex flex-col min-h-full">
@@ -33,18 +30,16 @@ export default function DashboardOverviewPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <div className="flex items-center gap-2.5">
-            <Link href="/products/add">
-              <Button className="bg-brand-orange hover:bg-brand-orange/90 text-white font-medium rounded-xl h-10 px-4 gap-2 text-xs shadow-2xs cursor-pointer transition-all">
-                <Plus className="size-4 stroke-[2.5]" />
-                <span>{t("addProduct")}</span>
-              </Button>
-            </Link>
-          </div>
+          <Link href="/products/add" className="w-full sm:w-auto">
+            <Button className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl h-10 px-4 gap-2 text-xs shadow-sm shadow-primary/20 cursor-pointer">
+              <Plus className="size-4 stroke-[2.5]" />
+              <span>{t("addProduct")}</span>
+            </Button>
+          </Link>
         }
       />
 
-      <main className="p-6 md:p-8 flex flex-col gap-7 max-w-7xl w-full">
+      <main className="p-4 sm:p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
         {isSummaryLoading ? (
           <LoadingSpinner title={t("loadingMetrics")} />
         ) : isSummaryError ? (
@@ -60,7 +55,10 @@ export default function DashboardOverviewPage() {
             </section>
 
             <section aria-label="Live Active Kitchen Orders">
-              <OverviewActiveOrders orders={activeOrders} isLoading={isOrdersLoading} />
+              <OverviewActiveOrders
+                orders={activeOrders}
+                isLoading={isOrdersLoading}
+              />
             </section>
           </>
         )}

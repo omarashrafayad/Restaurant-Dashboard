@@ -38,7 +38,6 @@ export function FilterDropdown({
   const isOpen = openDropdown === id
   const isActive = Boolean(value && value !== "all")
 
-  // Deduplicate options by value to prevent duplicate UI items and key conflicts
   const uniqueOptions = React.useMemo(() => {
     const seen = new Set<string>()
     return options.filter((opt) => {
@@ -48,11 +47,9 @@ export function FilterDropdown({
     })
   }, [options])
 
-  // Find active option label
   const selectedOption = uniqueOptions.find((o) => o.value === value)
-  const displayLabel = isActive ? (selectedOption?.label || value) : label
+  const displayLabel = isActive ? selectedOption?.label || value : label
 
-  // Handle outside click
   React.useEffect(() => {
     if (!isOpen) return
     const handleOutsideClick = (e: MouseEvent) => {
@@ -70,26 +67,28 @@ export function FilterDropdown({
         type="button"
         onClick={() => setOpenDropdown(isOpen ? null : id)}
         className={cn(
-          "h-10 px-3.5 bg-white border border-zinc-200/90 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center justify-between gap-2 shadow-2xs cursor-pointer transition-colors",
+          "h-10 px-3.5 bg-white border border-stone-200/90 rounded-xl text-xs font-medium text-stone-700 hover:bg-stone-50 flex items-center justify-between gap-2 shadow-2xs cursor-pointer transition-colors",
           minWidth,
-          isActive && "border-amber-400 text-amber-900 bg-amber-50/40 font-semibold",
+          isActive && "border-primary/50 text-primary bg-primary/[0.06] font-semibold",
           className
         )}
       >
         <span className="truncate max-w-[160px]">{displayLabel}</span>
-        <ChevronDown className="size-3.5 text-zinc-400 shrink-0" />
+        <ChevronDown className="size-3.5 text-stone-400 shrink-0" />
       </button>
 
       {isOpen && (
         <div
           className={cn(
-            "absolute top-full left-0 mt-1 max-h-60 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-30 p-1.5 flex flex-col gap-0.5 animate-in fade-in-50 zoom-in-95",
+            "absolute top-full start-0 mt-1.5 max-h-60 overflow-y-auto bg-white border border-stone-200 rounded-xl shadow-lg z-30 p-1.5 flex flex-col gap-0.5 animate-in fade-in-50 zoom-in-95",
             dropdownWidth
           )}
         >
           {uniqueOptions.map((opt, idx) => {
             const isItemActive =
-              value === opt.value || (!value && opt.value === "all") || (value === "all" && opt.value === "all")
+              value === opt.value ||
+              (!value && opt.value === "all") ||
+              (value === "all" && opt.value === "all")
             return (
               <button
                 key={`${opt.value}-${idx}`}
@@ -99,16 +98,14 @@ export function FilterDropdown({
                   setOpenDropdown(null)
                 }}
                 className={cn(
-                  "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer",
+                  "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-start transition-colors cursor-pointer",
                   isItemActive
-                    ? "bg-amber-50 text-amber-900 font-semibold"
-                    : "text-zinc-600 hover:bg-zinc-50"
+                    ? "bg-primary/[0.08] text-primary font-semibold"
+                    : "text-stone-600 hover:bg-stone-50"
                 )}
               >
                 <span className="truncate">{opt.label}</span>
-                {isItemActive && (
-                  <Check className="size-3.5 text-amber-600 shrink-0 ml-2" />
-                )}
+                {isItemActive && <Check className="size-3.5 text-primary shrink-0 ms-2" />}
               </button>
             )
           })}

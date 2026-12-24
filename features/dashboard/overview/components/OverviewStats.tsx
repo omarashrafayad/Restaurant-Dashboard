@@ -26,9 +26,9 @@ export function OverviewStats({ summary }: OverviewStatsProps) {
       value: `${todaySales.toLocaleString()} ${currency}`,
       period: t("validSaleOrders", { count: summary?.today?.salesOrders ?? 0 }),
       icon: DollarSign,
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
-      dotColor: "bg-amber-500",
+      iconBg: "bg-primary/10 text-primary",
+      accentBar: "from-primary to-rose-700",
+      dotColor: "bg-primary",
       badge: t("badgeToday"),
     },
     {
@@ -39,8 +39,8 @@ export function OverviewStats({ summary }: OverviewStatsProps) {
         active: summary?.today?.activeOrders ?? 0,
       }),
       icon: ShoppingBag,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
+      iconBg: "bg-emerald-50 text-emerald-700",
+      accentBar: "from-emerald-500 to-teal-600",
       dotColor: "bg-emerald-500",
       badge: t("badgeRealtime"),
     },
@@ -49,61 +49,69 @@ export function OverviewStats({ summary }: OverviewStatsProps) {
       value: pendingOrders.toString(),
       period: t("awaitingConfirmation"),
       icon: Clock,
-      iconBg: "bg-rose-50",
-      iconColor: "text-rose-600",
-      dotColor: "bg-rose-500",
+      iconBg: "bg-amber-50 text-amber-700",
+      accentBar: "from-brand-gold to-amber-500",
+      dotColor: "bg-brand-gold",
       badge: t("badgeActionRequired"),
     },
     {
       title: t("lifetimeRevenue"),
       value: `${lifetimeSales.toLocaleString()} ${currency}`,
-      period: t("totalOrdersCount", { count: summary?.lifetime?.ordersCount ?? 0 }),
+      period: t("totalOrdersCount", {
+        count: summary?.lifetime?.ordersCount ?? 0,
+      }),
       icon: TrendingUp,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      dotColor: "bg-blue-500",
+      iconBg: "bg-sky-50 text-sky-700",
+      accentBar: "from-sky-500 to-blue-600",
+      dotColor: "bg-sky-500",
       badge: t("badgeOverall"),
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
           <div
             key={stat.title}
-            className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between group"
+            className="relative overflow-hidden p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs hover:shadow-md hover:border-stone-300/80 transition-all duration-200 flex flex-col justify-between group"
           >
-            <div className="flex items-center justify-between">
+            <div
+              className={cn(
+                "absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90",
+                stat.accentBar
+              )}
+            />
+
+            <div className="flex items-center justify-between gap-2">
               <div
                 className={cn(
-                  "size-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105",
-                  stat.iconBg,
-                  stat.iconColor
+                  "size-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shrink-0",
+                  stat.iconBg
                 )}
               >
                 <Icon className="size-5" />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className={cn("size-2 rounded-full", stat.dotColor)} />
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-50 border border-stone-200/60">
+                <span className={cn("size-1.5 rounded-full", stat.dotColor)} />
+                <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                   {stat.badge}
                 </span>
               </div>
             </div>
 
-            <div className="mt-4 mb-2">
-              <span className="text-3xl font-extrabold text-zinc-900 tracking-tight block">
+            <div className="mt-4 mb-2.5">
+              <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight block truncate">
                 {stat.value}
               </span>
-              <span className="text-xs font-medium text-zinc-500 mt-1 block">
+              <span className="text-xs font-semibold text-stone-500 mt-1 block">
                 {stat.title}
               </span>
             </div>
 
-            <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-400">
-              <span>{stat.period}</span>
+            <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400 font-medium">
+              <span className="truncate">{stat.period}</span>
             </div>
           </div>
         );

@@ -38,16 +38,14 @@ export default function ProductAddPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-4xl w-full">
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs">
-          <ProductForm
-            isSubmitting={createMutation.isPending}
-            submitLabel={t("saveProduct")}
-            submittingLabel={t("savingDish")}
-            onSubmitFormData={handleCreate}
-            onCancel={() => router.push("/products")}
-          />
-        </div>
+      <main className="flex-1 p-4 sm:p-6 md:p-8 w-full">
+        <ProductForm
+          isSubmitting={createMutation.isPending}
+          submitLabel={t("saveProduct")}
+          submittingLabel={t("savingDish")}
+          onSubmitFormData={handleCreate}
+          onCancel={() => router.push("/products")}
+        />
       </main>
     </div>
   );

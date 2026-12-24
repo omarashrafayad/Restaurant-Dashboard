@@ -2,13 +2,6 @@
 
 import * as React from "react";
 import { Control, FieldPath, FieldValues } from "react-hook-form";
-// import {
-//   FormControl,
-//   FormField,
-//   FormItem,
-//   FormLabel,
-//   FormMessage,
-// } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Eye, EyeOff } from "lucide-react";
@@ -55,11 +48,16 @@ export function UniInput<TFieldValues extends FieldValues = FieldValues>({
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <FormItem className={cn(className)}>
+        <FormItem className={cn("space-y-1.5", className)}>
           {label && (
-            <FormLabel className={cn("text-base text-content-secondary font-medium cursor-pointer", labelClassName)}>
+            <FormLabel
+              className={cn(
+                "text-xs font-semibold text-stone-700 cursor-pointer",
+                labelClassName
+              )}
+            >
               {label}
-              {required && <span className="text-destructive ml-1">*</span>}
+              {required && <span className="text-destructive ms-1">*</span>}
             </FormLabel>
           )}
           <FormControl>
@@ -71,9 +69,11 @@ export function UniInput<TFieldValues extends FieldValues = FieldValues>({
                 autoComplete={autoComplete}
                 readOnly={readOnly}
                 className={cn(
-                  "h-12 rounded-xl border px-4 shadow-none bg-white transition-colors",
-                  fieldState.error ? "border-destructive focus-visible:ring-destructive" : "border-divider/50 focus:border-primary",
-                  isPassword ? "pr-12" : "",
+                  "h-10.5 rounded-xl border px-3.5 shadow-none bg-white text-sm transition-all",
+                  fieldState.error
+                    ? "border-destructive focus-visible:ring-destructive/20"
+                    : "border-stone-200/90 focus-visible:border-primary focus-visible:ring-primary/15",
+                  isPassword ? "pe-11" : "",
                   inputClassName
                 )}
                 {...field}
@@ -82,23 +82,19 @@ export function UniInput<TFieldValues extends FieldValues = FieldValues>({
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 px-4 flex items-center text-muted-foreground hover:text-primary transition-colors focus:outline-none"
+                  className="absolute inset-y-0 end-0 px-3.5 flex items-center text-stone-400 hover:text-primary transition-colors focus:outline-none cursor-pointer"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff className="h-4 w-4" />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye className="h-4 w-4" />
                   )}
                 </button>
               )}
             </div>
           </FormControl>
-          {helperText && (
-            <p className="text-xs text-content-tertiary">
-              {helperText}
-            </p>
-          )}
+          {helperText && <p className="text-xs text-stone-400">{helperText}</p>}
           <FormMessage className="text-xs" />
         </FormItem>
       )}

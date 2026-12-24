@@ -34,14 +34,14 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
       aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
       title={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
       className={cn(
-        "h-10 px-3 rounded-xl border border-zinc-200/80 bg-white flex items-center gap-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors shadow-2xs cursor-pointer disabled:opacity-60",
+        "h-10 px-3 rounded-xl border border-stone-200/90 bg-white flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:bg-primary/[0.05] hover:text-primary hover:border-primary/30 transition-all shadow-2xs cursor-pointer disabled:opacity-60",
         className
       )}
     >
       {isPending ? (
-        <Loader2 className="size-3.5 animate-spin text-brand-orange" />
+        <Loader2 className="size-3.5 animate-spin text-primary" />
       ) : (
-        <Languages className="size-3.5 text-brand-orange" />
+        <Languages className="size-3.5 text-primary" />
       )}
       <span>{locale === "ar" ? "EN" : "العربية"}</span>
     </button>

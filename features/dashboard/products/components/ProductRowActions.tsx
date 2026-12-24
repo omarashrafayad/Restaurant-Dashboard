@@ -45,7 +45,7 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
         className={`size-8 rounded-lg ${
           isAvailable
             ? "text-emerald-600 hover:bg-emerald-50"
-            : "text-zinc-400 hover:bg-zinc-100"
+            : "text-stone-400 hover:bg-stone-100"
         } cursor-pointer`}
         title={isAvailable ? t("pauseDish") : t("activateDish")}
       >
@@ -56,7 +56,7 @@ export function ProductRowActions({ product }: { product: ApiProduct }) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
+          className="size-8 rounded-lg text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
           title={t("editProduct")}
         >
           <Pencil className="size-4" />

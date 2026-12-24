@@ -42,7 +42,9 @@ export default function UserListPage() {
     : allItems;
 
   const pageSize = 10;
-  const totalCount = isRoleFiltering ? filteredItems.length : response?.totalCount ?? 0;
+  const totalCount = isRoleFiltering
+    ? filteredItems.length
+    : response?.totalCount ?? 0;
   const totalPages = isRoleFiltering
     ? Math.max(1, Math.ceil(filteredItems.length / pageSize))
     : response?.totalPages ?? 1;
@@ -60,7 +62,7 @@ export default function UserListPage() {
           isAdmin ? (
             <Button
               onClick={() => router.push("/users/add")}
-              className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+              className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-sm shadow-primary/20"
             >
               <Plus className="size-4 stroke-[2.5]" />
               {t("newAccount")}
@@ -69,9 +71,9 @@ export default function UserListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 flex flex-col gap-5 sm:gap-6 max-w-7xl w-full">
         {/* Role Tabs + Search Bar */}
-        <div className="p-4 bg-white rounded-2xl border border-zinc-200/80 shadow-2xs flex flex-col gap-3">
+        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {ROLE_TAB_VALUES.map((val) => {
               const active = roleFilter === val;
@@ -84,10 +86,10 @@ export default function UserListPage() {
                     setPage(1);
                   }}
                   className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer",
+                    "px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                     active
-                      ? "bg-[#FFF9F2] border-brand-orange text-[#D97706]"
-                      : "bg-zinc-50 border-zinc-200/70 text-zinc-600 hover:bg-zinc-100"
+                      ? "bg-primary text-white border-primary shadow-xs shadow-primary/20"
+                      : "bg-stone-50 border-stone-200/80 text-stone-600 hover:bg-stone-100"
                   )}
                 >
                   {t(`tabs.${val}`)}
@@ -96,9 +98,9 @@ export default function UserListPage() {
             })}
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
               <Input
                 placeholder={t("searchPlaceholder")}
                 value={keyword}
@@ -106,7 +108,7 @@ export default function UserListPage() {
                   setKeyword(e.target.value);
                   setPage(1);
                 }}
-                className="ps-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
+                className="ps-9 h-10 rounded-xl border-stone-200/90 bg-stone-50/50 text-xs shadow-none"
               />
             </div>
             {(keyword || roleFilter !== "all") && (
@@ -117,7 +119,7 @@ export default function UserListPage() {
                   setRoleFilter("all");
                   setPage(1);
                 }}
-                className="h-10 px-3 text-xs text-zinc-500 rounded-xl cursor-pointer gap-1"
+                className="h-10 px-3 text-xs text-stone-500 hover:text-primary rounded-xl cursor-pointer gap-1.5"
               >
                 <RotateCcw className="size-3.5" />
                 {tCommon("reset")}

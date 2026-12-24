@@ -6,10 +6,18 @@ import { useLocale, useTranslations } from "next-intl";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import { OrderRowActions } from "./OrderRowActions";
-import { ApiOrder } from "../types/order.types";
+import { ApiOrder, getOrderMapUrl } from "../types/order.types";
 import { pickLocalized } from "@/i18n/config";
 import { cn } from "@/lib/utils";
-import { ShoppingBag, Clock, CheckCircle2, Truck, XCircle, AlertCircle } from "lucide-react";
+import {
+  ShoppingBag,
+  Clock,
+  CheckCircle2,
+  Truck,
+  XCircle,
+  AlertCircle,
+  MapPin,
+} from "lucide-react";
 
 export interface OrderTableProps {
   data: ApiOrder[];
@@ -25,16 +33,48 @@ export interface OrderTableProps {
 }
 
 const statusBadgeStyles: Record<string, { bg: string; text: string; icon: any }> = {
-  pending: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700", icon: Clock },
-  accepted: { bg: "bg-sky-50 border-sky-200", text: "text-sky-700", icon: CheckCircle2 },
-  preparing: { bg: "bg-purple-50 border-purple-200", text: "text-purple-700", icon: Clock },
-  on_the_way: { bg: "bg-indigo-50 border-indigo-200", text: "text-indigo-700", icon: Truck },
-  delivered: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", icon: CheckCircle2 },
-  rejected: { bg: "bg-rose-50 border-rose-200", text: "text-rose-700", icon: XCircle },
-  cancelled: { bg: "bg-zinc-100 border-zinc-200", text: "text-zinc-600", icon: AlertCircle },
+  pending: {
+    bg: "bg-amber-50 border-amber-200/90",
+    text: "text-amber-800",
+    icon: Clock,
+  },
+  accepted: {
+    bg: "bg-sky-50 border-sky-200/90",
+    text: "text-sky-700",
+    icon: CheckCircle2,
+  },
+  preparing: {
+    bg: "bg-purple-50 border-purple-200/90",
+    text: "text-purple-700",
+    icon: Clock,
+  },
+  on_the_way: {
+    bg: "bg-indigo-50 border-indigo-200/90",
+    text: "text-indigo-700",
+    icon: Truck,
+  },
+  delivered: {
+    bg: "bg-emerald-50 border-emerald-200/90",
+    text: "text-emerald-700",
+    icon: CheckCircle2,
+  },
+  rejected: {
+    bg: "bg-rose-50 border-rose-200/90",
+    text: "text-rose-700",
+    icon: XCircle,
+  },
+  cancelled: {
+    bg: "bg-stone-100 border-stone-200",
+    text: "text-stone-600",
+    icon: AlertCircle,
+  },
 };
 
-export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps) {
+export function OrderTable({
+  data,
+  serverPagination,
+  pageSize,
+}: OrderTableProps) {
   const locale = useLocale();
   const t = useTranslations("orders");
   const tCommon = useTranslations("common");
@@ -58,7 +98,15 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
 
   const getStatusLabel = React.useCallback(
     (status: string) => {
-      const known = ["pending", "accepted", "preparing", "on_the_way", "delivered", "rejected", "cancelled"];
+      const known = [
+        "pending",
+        "accepted",
+        "preparing",
+        "on_the_way",
+        "delivered",
+        "rejected",
+        "cancelled",
+      ];
       return known.includes(status) ? t(`statuses.${status}` as any) : status;
     },
     [t]
@@ -69,21 +117,22 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "order_number",
         header: t("table.orderNumber"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <Link
             href={`/orders/${order._id}`}
-            className="flex items-center gap-2 group cursor-pointer"
+            className="flex items-center gap-2.5 group cursor-pointer"
           >
-            <div className="size-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-primary/[0.08] border border-primary/15 text-primary font-extrabold text-xs flex items-center justify-center shrink-0">
               #{order.orderNumber || order._id.slice(-4)}
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-semibold text-zinc-900 group-hover:text-brand-orange transition-colors">
+              <span className="text-xs font-bold text-stone-900 group-hover:text-primary transition-colors">
                 {t("table.orderPrefix")}
                 {order.orderNumber || order._id.slice(-4)}
               </span>
-              <span className="text-[11px] text-zinc-400">{formatDate(order.createdAt)}</span>
+              <span className="text-[11px] text-stone-400">
+                {formatDate(order.createdAt)}
+              </span>
             </div>
           </Link>
         ),
@@ -91,13 +140,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "customer",
         header: t("table.customer"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
-            <span className="text-sm font-semibold text-zinc-800 leading-tight">
+            <span className="text-sm font-semibold text-stone-800 leading-tight">
               {order.customer?.name || tCommon("roles.user")}
             </span>
-            <span className="text-xs text-zinc-400 mt-0.5" dir="ltr">
+            <span className="text-xs text-stone-400 mt-0.5" dir="ltr">
               {order.customer?.phone || "—"}
             </span>
           </div>
@@ -106,13 +154,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "items",
         header: t("table.items"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-zinc-700">
+            <span className="text-sm font-semibold text-stone-700">
               {t("table.itemsCount", { count: order.cartItems?.length || 0 })}
             </span>
-            <span className="text-xs text-zinc-400 line-clamp-1 max-w-[160px]">
+            <span className="text-xs text-stone-400 line-clamp-1 max-w-[160px]">
               {order.cartItems
                 ?.map(
                   (it) =>
@@ -131,13 +178,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "total",
         header: t("table.total"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-zinc-900">
+            <span className="text-sm font-extrabold text-stone-900">
               {order.totalOrderPrice} {currency}
             </span>
-            <span className="text-[11px] text-zinc-400 uppercase">
+            <span className="text-[11px] text-stone-400 uppercase font-medium">
               {order.paymentMethodType} &bull;{" "}
               {order.isPaid ? t("table.paid") : t("table.unpaid")}
             </span>
@@ -147,15 +193,14 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
       {
         id: "zone",
         header: t("table.zoneDriver"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => {
           const driver =
             order.delivery && typeof order.delivery === "object"
               ? order.delivery
               : undefined;
           return (
-            <div className="flex flex-col">
-              <span className="text-sm text-zinc-700 font-medium">
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm text-stone-700 font-medium">
                 {pickLocalized(
                   locale,
                   order.deliveryZone?.name || order.shippingAddress?.city,
@@ -164,12 +209,12 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
                 )}
               </span>
               {driver ? (
-                <span className="text-xs text-indigo-600 font-medium flex items-center gap-1 mt-0.5">
+                <span className="text-xs text-indigo-600 font-semibold flex items-center gap-1 mt-0.5">
                   <Truck className="size-3 shrink-0" />
                   {driver.name}
                 </span>
               ) : (
-                <span className="text-xs text-zinc-400 line-clamp-1 max-w-[140px]">
+                <span className="text-xs text-stone-400 line-clamp-1 max-w-[140px]">
                   {order.shippingAddress?.details || t("table.directDelivery")}
                 </span>
               )}
@@ -178,13 +223,36 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
         },
       },
       {
+        id: "map",
+        header: t("table.map"),
+        className: "w-20",
+        cell: (_, order) => {
+          const mapUrl = getOrderMapUrl(order.shippingAddress);
+          if (!mapUrl) {
+            return <span className="text-xs text-stone-300">—</span>;
+          }
+          return (
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              title={t("actions.openLocationMap")}
+              aria-label={t("actions.openLocationMap")}
+              className="size-9 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-600 hover:bg-sky-600 hover:text-white hover:border-sky-600 flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs"
+            >
+              <MapPin className="size-4" />
+            </a>
+          );
+        },
+      },
+      {
         id: "status",
         header: t("table.status"),
-        headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
         cell: (_, order) => {
           const config = statusBadgeStyles[order.status] || {
-            bg: "bg-zinc-50 border-zinc-200",
-            text: "text-zinc-600",
+            bg: "bg-stone-50 border-stone-200",
+            text: "text-stone-600",
             icon: Clock,
           };
           const Icon = config.icon;
@@ -229,7 +297,6 @@ export function OrderTable({ data, serverPagination, pageSize }: OrderTableProps
             description={t("table.emptyDescription")}
           />
         }
-        className="rounded-2xl border-zinc-200/80 shadow-2xs"
       />
     </div>
   );

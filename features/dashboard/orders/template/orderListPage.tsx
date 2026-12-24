@@ -53,7 +53,7 @@ export default function OrderListPage() {
     <div className="flex flex-col min-h-full">
       <PageHeader title={t("title")} description={t("description")} />
 
-      <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 flex flex-col gap-5 sm:gap-6 max-w-7xl w-full">
         <OrderStats totalCount={totalCount} />
 
         <OrderFilters

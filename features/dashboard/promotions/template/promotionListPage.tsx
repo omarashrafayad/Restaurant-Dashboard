@@ -4,9 +4,18 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogBody,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
-import { Plus, Percent, Trash2, Zap, Pencil, Upload, X } from "lucide-react";
+import { Plus, Percent, Trash2, Zap, Pencil, Upload } from "lucide-react";
 import {
   usePromotions,
   useCreatePromotion,
@@ -20,6 +29,7 @@ import { useCategories } from "@/features/dashboard/categories/hooks/useCategori
 import { useProducts } from "@/features/dashboard/products/hooks/useProducts";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/shared/UniSelect";
 import { pickLocalized } from "@/i18n/config";
 import { resolveImageUrl } from "@/lib/utils";
 
@@ -29,7 +39,9 @@ export default function PromotionListPage() {
   const tCommon = useTranslations("common");
 
   const [showModal, setShowModal] = React.useState(false);
-  const [editingPromo, setEditingPromo] = React.useState<ApiPromotion | null>(null);
+  const [editingPromo, setEditingPromo] = React.useState<ApiPromotion | null>(
+    null
+  );
   const [showQuickModal, setShowQuickModal] = React.useState(false);
 
   const [titleEn, setTitleEn] = React.useState("");
@@ -37,8 +49,12 @@ export default function PromotionListPage() {
   const [descriptionEn, setDescriptionEn] = React.useState("");
   const [descriptionAr, setDescriptionAr] = React.useState("");
   const [discountPercentage, setDiscountPercentage] = React.useState(20);
-  const [target, setTarget] = React.useState<"all" | "category" | "products">("all");
-  const [selectedCategories, setSelectedCategories] = React.useState<string[]>([]);
+  const [target, setTarget] = React.useState<"all" | "category" | "products">(
+    "all"
+  );
+  const [selectedCategories, setSelectedCategories] = React.useState<string[]>(
+    []
+  );
   const [selectedProducts, setSelectedProducts] = React.useState<string[]>([]);
   const [daysOfWeek, setDaysOfWeek] = React.useState<number[]>([]);
   const [startTime, setStartTime] = React.useState("");
@@ -48,10 +64,14 @@ export default function PromotionListPage() {
   const [isActive, setIsActive] = React.useState(true);
   const [notifyCustomers, setNotifyCustomers] = React.useState(true);
   const [bannerFile, setBannerFile] = React.useState<File | null>(null);
-  const [bannerPreview, setBannerPreview] = React.useState<string | undefined>(undefined);
+  const [bannerPreview, setBannerPreview] = React.useState<string | undefined>(
+    undefined
+  );
 
   const [quickPercentage, setQuickPercentage] = React.useState(15);
-  const [quickTarget, setQuickTarget] = React.useState<"all" | "category" | "products">("all");
+  const [quickTarget, setQuickTarget] = React.useState<
+    "all" | "category" | "products"
+  >("all");
   const [quickCategoryId, setQuickCategoryId] = React.useState("");
   const [quickTitle, setQuickTitle] = React.useState("");
 
@@ -70,7 +90,8 @@ export default function PromotionListPage() {
 
   React.useEffect(() => {
     return () => {
-      if (bannerPreview?.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
+      if (bannerPreview?.startsWith("blob:"))
+        URL.revokeObjectURL(bannerPreview);
     };
   }, [bannerPreview]);
 
@@ -124,8 +145,14 @@ export default function PromotionListPage() {
     setShowModal(true);
   };
 
-  const toggleItem = <T,>(list: T[], item: T, setter: React.Dispatch<React.SetStateAction<T[]>>) => {
-    setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
+  const toggleItem = <T,>(
+    list: T[],
+    item: T,
+    setter: React.Dispatch<React.SetStateAction<T[]>>
+  ) => {
+    setter(
+      list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+    );
   };
 
   const handleSave = () => {
@@ -143,8 +170,12 @@ export default function PromotionListPage() {
       ...(daysOfWeek.length > 0 ? { daysOfWeek } : {}),
       ...(startTime ? { startTime } : {}),
       ...(endTime ? { endTime } : {}),
-      ...(startDate ? { startDate: new Date(`${startDate}T00:00:00.000Z`).toISOString() } : {}),
-      ...(endDate ? { endDate: new Date(`${endDate}T23:59:59.000Z`).toISOString() } : {}),
+      ...(startDate
+        ? { startDate: new Date(`${startDate}T00:00:00.000Z`).toISOString() }
+        : {}),
+      ...(endDate
+        ? { endDate: new Date(`${endDate}T23:59:59.000Z`).toISOString() }
+        : {}),
       isActive,
       notifyCustomers,
     };
@@ -200,7 +231,12 @@ export default function PromotionListPage() {
       header: t("table.offer"),
       cell: (_, p) => {
         const bannerUrl = resolveImageUrl(p.banner);
-        const primary = pickLocalized(locale, p.titleEn || p.title, p.titleAr, "Offer");
+        const primary = pickLocalized(
+          locale,
+          p.titleEn || p.title,
+          p.titleAr,
+          "Offer"
+        );
         const secondary = locale === "ar" ? p.titleEn || p.title : p.titleAr;
         return (
           <div className="flex items-center gap-2.5">
@@ -208,16 +244,18 @@ export default function PromotionListPage() {
               <img
                 src={bannerUrl}
                 alt={primary}
-                className="size-10 rounded-lg object-cover border border-zinc-200 shrink-0"
+                className="size-10 rounded-xl object-cover border border-stone-200 shrink-0"
               />
             ) : (
-              <div className="size-10 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0">
+              <div className="size-10 rounded-xl bg-primary/10 text-primary font-extrabold text-xs flex items-center justify-center shrink-0">
                 %
               </div>
             )}
             <div>
-              <span className="font-bold text-sm text-zinc-900 block">{primary}</span>
-              <span className="text-xs text-zinc-400">
+              <span className="font-bold text-sm text-stone-900 block">
+                {primary}
+              </span>
+              <span className="text-xs text-stone-400">
                 {secondary && secondary !== primary ? `${secondary} • ` : ""}
                 {t("table.targetPrefix", { target: targetLabel(p.target) })}
               </span>
@@ -239,12 +277,14 @@ export default function PromotionListPage() {
       id: "schedule",
       header: t("table.schedule"),
       cell: (_, p) => (
-        <div className="text-xs text-zinc-500">
+        <div className="text-xs text-stone-500">
           {p.daysOfWeek?.length
-            ? p.daysOfWeek.map((d) => tCommon(`daysShort.${d}` as any)).join(", ")
+            ? p.daysOfWeek
+                .map((d) => tCommon(`daysShort.${d}` as any))
+                .join(", ")
             : t("table.everyDay")}
           {p.startTime && p.endTime && (
-            <span className="block text-[11px] text-zinc-400" dir="ltr">
+            <span className="block text-[11px] text-stone-400" dir="ltr">
               {p.startTime} - {p.endTime}
             </span>
           )}
@@ -261,7 +301,7 @@ export default function PromotionListPage() {
             className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
               running
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                : "bg-stone-100 text-stone-600 border-stone-200"
             }`}
           >
             {p.isActive === false
@@ -283,7 +323,7 @@ export default function PromotionListPage() {
             variant="ghost"
             size="icon"
             onClick={() => handleOpenEdit(p)}
-            className="size-8 text-zinc-500 hover:text-zinc-900 cursor-pointer"
+            className="size-8 text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
           >
             <Pencil className="size-4" />
           </Button>
@@ -291,7 +331,11 @@ export default function PromotionListPage() {
             variant="ghost"
             size="icon"
             onClick={() => {
-              const name = pickLocalized(locale, p.titleEn || p.title, p.titleAr);
+              const name = pickLocalized(
+                locale,
+                p.titleEn || p.title,
+                p.titleAr
+              );
               if (confirm(t("table.deleteConfirm", { name }))) {
                 deleteMutation.mutate(p._id);
               }
@@ -313,18 +357,18 @@ export default function PromotionListPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Button
               variant="outline"
               onClick={() => setShowQuickModal(true)}
-              className="rounded-xl h-10 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-amber-300 text-amber-700 hover:bg-amber-50"
+              className="flex-1 sm:flex-initial rounded-xl h-10 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-primary/30 text-primary hover:bg-primary/[0.06]"
             >
               <Zap className="size-4" />
               {t("quickDiscount")}
             </Button>
             <Button
               onClick={handleOpenAdd}
-              className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+              className="flex-1 sm:flex-initial bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-sm shadow-primary/20"
             >
               <Plus className="size-4 stroke-[2.5]" />
               {t("newOffer")}
@@ -333,7 +377,7 @@ export default function PromotionListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
           <LoadingSpinner title={t("loading")} />
         ) : (
@@ -349,366 +393,363 @@ export default function PromotionListPage() {
                 description={t("table.emptyDescription")}
               />
             }
-            className="rounded-2xl border-zinc-200/80 shadow-2xs"
           />
         )}
 
         {/* Create / Edit Promotion Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
-                <h3 className="font-bold text-base text-zinc-900">
-                  {editingPromo ? t("modal.editTitle") : t("modal.createTitle")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="text-zinc-400 hover:text-zinc-600 p-1 rounded-lg"
-                >
-                  <X className="size-4" />
-                </button>
+        <Dialog open={showModal} onOpenChange={setShowModal} size="2xl">
+          <DialogContent onClose={() => setShowModal(false)}>
+            <DialogHeader icon={<Percent className="size-5" />}>
+              <DialogTitle>
+                {editingPromo ? t("modal.editTitle") : t("modal.createTitle")}
+              </DialogTitle>
+            </DialogHeader>
+
+            <DialogBody>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.titleEn")}
+                  </label>
+                  <Input
+                    placeholder={t("modal.titleEnPlaceholder")}
+                    value={titleEn}
+                    onChange={(e) => setTitleEn(e.target.value)}
+                    className="h-10 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.titleAr")}
+                  </label>
+                  <Input
+                    placeholder={t("modal.titleArPlaceholder")}
+                    value={titleAr}
+                    onChange={(e) => setTitleAr(e.target.value)}
+                    className="h-10 rounded-xl"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.titleEn")}
-                    </label>
-                    <Input
-                      placeholder={t("modal.titleEnPlaceholder")}
-                      value={titleEn}
-                      onChange={(e) => setTitleEn(e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.titleAr")}
-                    </label>
-                    <Input
-                      placeholder={t("modal.titleArPlaceholder")}
-                      value={titleAr}
-                      onChange={(e) => setTitleAr(e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.descEn")}
-                    </label>
-                    <Input
-                      placeholder={t("modal.descEnPlaceholder")}
-                      value={descriptionEn}
-                      onChange={(e) => setDescriptionEn(e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.descAr")}
-                    </label>
-                    <Input
-                      placeholder={t("modal.descArPlaceholder")}
-                      value={descriptionAr}
-                      onChange={(e) => setDescriptionAr(e.target.value)}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.discountPercent")}
-                    </label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={90}
-                      value={discountPercentage}
-                      onChange={(e) => setDiscountPercentage(Number(e.target.value))}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.targetScope")}
-                    </label>
-                    <select
-                      value={target}
-                      onChange={(e) =>
-                        setTarget(e.target.value as "all" | "category" | "products")
-                      }
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-                    >
-                      <option value="all">{t("targets.all")}</option>
-                      <option value="category">{t("targets.category")}</option>
-                      <option value="products">{t("targets.products")}</option>
-                    </select>
-                  </div>
-                </div>
-
-                {target === "category" && (
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                      {t("modal.selectCategories")}
-                    </label>
-                    <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-zinc-200 rounded-xl">
-                      {categories.map((c) => {
-                        const checked = selectedCategories.includes(c._id);
-                        return (
-                          <button
-                            key={c._id}
-                            type="button"
-                            onClick={() =>
-                              toggleItem(selectedCategories, c._id, setSelectedCategories)
-                            }
-                            className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                              checked
-                                ? "bg-amber-50 border-brand-orange text-amber-900 font-semibold"
-                                : "bg-zinc-50 border-zinc-200 text-zinc-600"
-                            }`}
-                          >
-                            {pickLocalized(locale, c.nameEn || c.name, c.nameAr)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {target === "products" && (
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                      {t("modal.selectProducts")}
-                    </label>
-                    <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 border border-zinc-200 rounded-xl">
-                      {products.map((pr) => {
-                        const checked = selectedProducts.includes(pr._id);
-                        return (
-                          <button
-                            key={pr._id}
-                            type="button"
-                            onClick={() =>
-                              toggleItem(selectedProducts, pr._id, setSelectedProducts)
-                            }
-                            className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                              checked
-                                ? "bg-amber-50 border-brand-orange text-amber-900 font-semibold"
-                                : "bg-zinc-50 border-zinc-200 text-zinc-600"
-                            }`}
-                          >
-                            {pickLocalized(locale, pr.nameEn || pr.title, pr.nameAr || pr.titleAr)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                    {t("modal.daysOfWeek")}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.descEn")}
                   </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
-                      const active = daysOfWeek.includes(dayIdx);
+                  <Input
+                    placeholder={t("modal.descEnPlaceholder")}
+                    value={descriptionEn}
+                    onChange={(e) => setDescriptionEn(e.target.value)}
+                    className="h-10 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.descAr")}
+                  </label>
+                  <Input
+                    placeholder={t("modal.descArPlaceholder")}
+                    value={descriptionAr}
+                    onChange={(e) => setDescriptionAr(e.target.value)}
+                    className="h-10 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.discountPercent")}
+                  </label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={discountPercentage}
+                    onChange={(e) =>
+                      setDiscountPercentage(Number(e.target.value))
+                    }
+                    className="h-10 rounded-xl"
+                  />
+                </div>
+                <AppSelect
+                  label={t("modal.targetScope")}
+                  value={target}
+                  onValueChange={(val) =>
+                    setTarget(val as "all" | "category" | "products")
+                  }
+                  options={[
+                    { value: "all", label: t("targets.all") },
+                    { value: "category", label: t("targets.category") },
+                    { value: "products", label: t("targets.products") },
+                  ]}
+                />
+              </div>
+
+              {target === "category" && (
+                <div>
+                  <label className="text-xs font-semibold text-stone-700 block mb-1.5">
+                    {t("modal.selectCategories")}
+                  </label>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2.5 border border-stone-200 rounded-xl bg-stone-50/40">
+                    {categories.map((c) => {
+                      const checked = selectedCategories.includes(c._id);
                       return (
                         <button
-                          key={dayIdx}
+                          key={c._id}
                           type="button"
-                          onClick={() => toggleItem(daysOfWeek, dayIdx, setDaysOfWeek)}
-                          className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                            active
-                              ? "bg-amber-50 border-brand-orange text-amber-900 font-semibold"
-                              : "bg-zinc-50 border-zinc-200 text-zinc-600"
+                          onClick={() =>
+                            toggleItem(
+                              selectedCategories,
+                              c._id,
+                              setSelectedCategories
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition-all ${
+                            checked
+                              ? "bg-primary/10 border-primary text-primary font-bold"
+                              : "bg-white border-stone-200 text-stone-600 hover:bg-stone-100"
                           }`}
                         >
-                          {tCommon(`daysShort.${dayIdx}` as any)}
+                          {pickLocalized(locale, c.nameEn || c.name, c.nameAr)}
                         </button>
                       );
                     })}
                   </div>
                 </div>
+              )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.startTime")}
-                    </label>
-                    <Input
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="h-10 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.endTime")}
-                    </label>
-                    <Input
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="h-10 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.startDate")}
-                    </label>
-                    <Input
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="h-10 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.endDate")}
-                    </label>
-                    <Input
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="h-10 rounded-xl text-xs"
-                    />
-                  </div>
-                </div>
-
+              {target === "products" && (
                 <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1.5">
-                    {t("modal.bannerImage")}
+                  <label className="text-xs font-semibold text-stone-700 block mb-1.5">
+                    {t("modal.selectProducts")}
                   </label>
-                  <div className="flex items-center gap-3">
-                    {bannerPreview && (
-                      <img
-                        src={bannerPreview}
-                        alt="Banner preview"
-                        className="h-12 w-24 rounded-xl object-cover border border-zinc-200 shrink-0"
-                      />
-                    )}
-                    <label className="flex-1 flex items-center justify-center gap-2 h-11 px-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer">
-                      <Upload className="size-4 text-zinc-400" />
-                      <span>{bannerFile ? bannerFile.name : t("modal.uploadBanner")}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setBannerFile(file);
-                          setBannerPreview(URL.createObjectURL(file));
-                        }}
-                        className="hidden"
-                      />
-                    </label>
+                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2.5 border border-stone-200 rounded-xl bg-stone-50/40">
+                    {products.map((pr) => {
+                      const checked = selectedProducts.includes(pr._id);
+                      return (
+                        <button
+                          key={pr._id}
+                          type="button"
+                          onClick={() =>
+                            toggleItem(
+                              selectedProducts,
+                              pr._id,
+                              setSelectedProducts
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer transition-all ${
+                            checked
+                              ? "bg-primary/10 border-primary text-primary font-bold"
+                              : "bg-white border-stone-200 text-stone-600 hover:bg-stone-100"
+                          }`}
+                        >
+                          {pickLocalized(
+                            locale,
+                            pr.nameEn || pr.title,
+                            pr.nameAr || pr.titleAr
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+              )}
 
-                <div className="flex flex-wrap gap-6 pt-1">
-                  <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isActive}
-                      onChange={(e) => setIsActive(e.target.checked)}
-                      className="size-4 rounded"
-                    />
-                    {t("modal.activeCheckbox")}
+              <div>
+                <label className="text-xs font-semibold text-stone-700 block mb-1.5">
+                  {t("modal.daysOfWeek")}
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 1, 2, 3, 4, 5, 6].map((dayIdx) => {
+                    const active = daysOfWeek.includes(dayIdx);
+                    return (
+                      <button
+                        key={dayIdx}
+                        type="button"
+                        onClick={() =>
+                          toggleItem(daysOfWeek, dayIdx, setDaysOfWeek)
+                        }
+                        className={`px-3 py-1.5 rounded-xl text-xs border cursor-pointer transition-all ${
+                          active
+                            ? "bg-primary/10 border-primary text-primary font-bold"
+                            : "bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100"
+                        }`}
+                      >
+                        {tCommon(`daysShort.${dayIdx}` as any)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.startTime")}
                   </label>
-                  <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={notifyCustomers}
-                      onChange={(e) => setNotifyCustomers(e.target.checked)}
-                      className="size-4 rounded"
+                  <Input
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="h-10 rounded-xl text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.endTime")}
+                  </label>
+                  <Input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="h-10 rounded-xl text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.startDate")}
+                  </label>
+                  <Input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="h-10 rounded-xl text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    {t("modal.endDate")}
+                  </label>
+                  <Input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="h-10 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-stone-700 block mb-1.5">
+                  {t("modal.bannerImage")}
+                </label>
+                <div className="flex items-center gap-3">
+                  {bannerPreview && (
+                    <img
+                      src={bannerPreview}
+                      alt="Banner preview"
+                      className="h-12 w-24 rounded-xl object-cover border border-stone-200 shrink-0"
                     />
-                    {t("modal.notifyCheckbox")}
+                  )}
+                  <label className="flex-1 flex items-center justify-center gap-2 h-11 px-3 rounded-xl border border-dashed border-stone-300 bg-stone-50/60 hover:bg-primary/[0.04] hover:border-primary/40 text-xs font-medium text-stone-600 cursor-pointer transition-all min-w-0">
+                    <Upload className="size-4 text-primary shrink-0" />
+                    <span className="truncate">
+                      {bannerFile ? bannerFile.name : t("modal.uploadBanner")}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setBannerFile(file);
+                        setBannerPreview(URL.createObjectURL(file));
+                      }}
+                      className="hidden"
+                    />
                   </label>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-xl"
-                >
-                  {tCommon("cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={isSaving || !titleEn.trim()}
-                  className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
-                >
-                  {isSaving
-                    ? tCommon("saving")
-                    : editingPromo
-                    ? tCommon("saveChanges")
-                    : t("modal.launchDeal")}
-                </Button>
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="size-4 rounded accent-primary"
+                  />
+                  {t("modal.activeCheckbox")}
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={notifyCustomers}
+                    onChange={(e) => setNotifyCustomers(e.target.checked)}
+                    className="size-4 rounded accent-primary"
+                  />
+                  {t("modal.notifyCheckbox")}
+                </label>
               </div>
-            </div>
-          </div>
-        )}
+            </DialogBody>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowModal(false)}
+                className="w-full sm:w-auto"
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSave}
+                disabled={isSaving || !titleEn.trim()}
+                className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white"
+              >
+                {isSaving
+                  ? tCommon("saving")
+                  : editingPromo
+                  ? tCommon("saveChanges")
+                  : t("modal.launchDeal")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Quick Menu Discount Modal */}
-        {showQuickModal && (
-          <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
-                <Zap className="size-4 text-amber-500" />
-                {t("quickModal.title")}
-              </h3>
-              <p className="text-xs text-zinc-500">{t("quickModal.description")}</p>
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                    {t("quickModal.target")}
-                  </label>
-                  <select
-                    value={quickTarget}
-                    onChange={(e) =>
-                      setQuickTarget(e.target.value as "all" | "category")
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-                  >
-                    <option value="all">{t("targets.all")}</option>
-                    <option value="category">{t("targets.categorySingle")}</option>
-                  </select>
-                </div>
+        <Dialog open={showQuickModal} onOpenChange={setShowQuickModal} size="md">
+          <DialogContent onClose={() => setShowQuickModal(false)}>
+            <DialogHeader icon={<Zap className="size-5" />}>
+              <DialogTitle>{t("quickModal.title")}</DialogTitle>
+              <DialogDescription>{t("quickModal.description")}</DialogDescription>
+            </DialogHeader>
+
+            <DialogBody>
+              <div className="space-y-3.5">
+                <AppSelect
+                  label={t("quickModal.target")}
+                  value={quickTarget}
+                  onValueChange={(val) =>
+                    setQuickTarget(val as "all" | "category")
+                  }
+                  options={[
+                    { value: "all", label: t("targets.all") },
+                    { value: "category", label: t("targets.categorySingle") },
+                  ]}
+                />
 
                 {quickTarget === "category" && (
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("quickModal.category")}
-                    </label>
-                    <select
-                      value={quickCategoryId}
-                      onChange={(e) => setQuickCategoryId(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-                    >
-                      <option value="">{t("quickModal.selectCategory")}</option>
-                      {categories.map((c) => (
-                        <option key={c._id} value={c._id}>
-                          {pickLocalized(locale, c.nameEn || c.name, c.nameAr)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <AppSelect
+                    label={t("quickModal.category")}
+                    placeholder={t("quickModal.selectCategory")}
+                    value={quickCategoryId}
+                    onValueChange={(val) => setQuickCategoryId(val)}
+                    options={categories.map((c) => ({
+                      value: c._id,
+                      label: pickLocalized(
+                        locale,
+                        c.nameEn || c.name,
+                        c.nameAr
+                      ),
+                    }))}
+                  />
                 )}
 
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("quickModal.offerLabel")}
                   </label>
                   <Input
@@ -719,8 +760,8 @@ export default function PromotionListPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("quickModal.discountPercent")}
                   </label>
                   <Input
@@ -733,44 +774,45 @@ export default function PromotionListPage() {
                   />
                 </div>
               </div>
-              <div className="flex justify-between items-center pt-3 border-t border-zinc-100">
+            </DialogBody>
+
+            <DialogFooter className="sm:justify-between">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleQuickRemove}
+                disabled={
+                  quickRemoveMutation.isPending ||
+                  (quickTarget === "category" && !quickCategoryId)
+                }
+                className="w-full sm:w-auto text-red-600 border-red-200 hover:bg-red-50"
+              >
+                {t("quickModal.removeDiscounts")}
+              </Button>
+              <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleQuickRemove}
+                  onClick={() => setShowQuickModal(false)}
+                  className="w-full sm:w-auto"
+                >
+                  {tCommon("cancel")}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleQuickApply}
                   disabled={
-                    quickRemoveMutation.isPending ||
+                    quickApplyMutation.isPending ||
                     (quickTarget === "category" && !quickCategoryId)
                   }
-                  className="rounded-xl text-red-600 hover:bg-red-50"
+                  className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white"
                 >
-                  {t("quickModal.removeDiscounts")}
+                  {t("quickModal.applyDiscount")}
                 </Button>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowQuickModal(false)}
-                    className="rounded-xl"
-                  >
-                    {tCommon("cancel")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleQuickApply}
-                    disabled={
-                      quickApplyMutation.isPending ||
-                      (quickTarget === "category" && !quickCategoryId)
-                    }
-                    className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
-                  >
-                    {t("quickModal.applyDiscount")}
-                  </Button>
-                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

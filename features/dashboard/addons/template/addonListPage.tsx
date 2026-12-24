@@ -5,11 +5,28 @@ import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/shared/UniSelect";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogBody,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import GlobalError from "@/components/shared/globalerror";
-import { Plus, PlusCircle, Trash2, Pencil, Power, Search, RotateCcw, X } from "lucide-react";
+import {
+  Plus,
+  PlusCircle,
+  Trash2,
+  Pencil,
+  Power,
+  Search,
+  RotateCcw,
+} from "lucide-react";
 import {
   useAddons,
   useCreateAddon,
@@ -32,7 +49,9 @@ export default function AddonListPage() {
   const isAdmin = user?.role === "admin";
 
   const [keyword, setKeyword] = React.useState("");
-  const [availableFilter, setAvailableFilter] = React.useState<"all" | "true" | "false">("all");
+  const [availableFilter, setAvailableFilter] = React.useState<
+    "all" | "true" | "false"
+  >("all");
   const [page, setPage] = React.useState(1);
   const debouncedKeyword = useDebounce(keyword, 350);
 
@@ -102,19 +121,20 @@ export default function AddonListPage() {
     {
       id: "name",
       header: t("table.name"),
-      headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, a) => {
         const primary = pickLocalized(locale, a.nameEn, a.nameAr);
         const secondary = locale === "ar" ? a.nameEn : a.nameAr;
         return (
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-xl bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
               <PlusCircle className="size-4" />
             </div>
             <div>
-              <span className="font-bold text-sm text-zinc-900 block">{primary}</span>
+              <span className="font-bold text-sm text-stone-900 block">
+                {primary}
+              </span>
               {secondary && secondary !== primary && (
-                <span className="text-xs text-zinc-400">{secondary}</span>
+                <span className="text-xs text-stone-400">{secondary}</span>
               )}
             </div>
           </div>
@@ -124,9 +144,8 @@ export default function AddonListPage() {
     {
       id: "price",
       header: t("table.price"),
-      headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, a) => (
-        <span className="text-sm font-bold text-zinc-900">
+        <span className="text-sm font-extrabold text-stone-900">
           +{a.price} {currency}
         </span>
       ),
@@ -134,7 +153,6 @@ export default function AddonListPage() {
     {
       id: "status",
       header: t("table.availability"),
-      headerClassName: "text-[11px] font-semibold tracking-wider text-zinc-400 uppercase",
       cell: (_, a) => {
         const available = a.isAvailable !== false;
         return (
@@ -143,13 +161,13 @@ export default function AddonListPage() {
               "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
               available
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                : "bg-stone-100 text-stone-600 border-stone-200"
             )}
           >
             <span
               className={cn(
                 "size-1.5 rounded-full",
-                available ? "bg-emerald-500" : "bg-zinc-400"
+                available ? "bg-emerald-500" : "bg-stone-400"
               )}
             />
             {available ? tCommon("available") : tCommon("unavailable")}
@@ -179,9 +197,13 @@ export default function AddonListPage() {
                 "size-8 rounded-lg cursor-pointer",
                 available
                   ? "text-emerald-600 hover:bg-emerald-50"
-                  : "text-zinc-400 hover:bg-zinc-100"
+                  : "text-stone-400 hover:bg-stone-100"
               )}
-              title={available ? t("table.markUnavailable") : t("table.markAvailable")}
+              title={
+                available
+                  ? t("table.markUnavailable")
+                  : t("table.markAvailable")
+              }
             >
               <Power className="size-4" />
             </Button>
@@ -189,7 +211,7 @@ export default function AddonListPage() {
               variant="ghost"
               size="icon"
               onClick={() => handleOpenEdit(a)}
-              className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 cursor-pointer"
+              className="size-8 rounded-lg text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
               title={t("table.editAddon")}
             >
               <Pencil className="size-4" />
@@ -226,7 +248,7 @@ export default function AddonListPage() {
         actions={
           <Button
             onClick={handleOpenAdd}
-            className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-sm shadow-primary/20"
           >
             <Plus className="size-4 stroke-[2.5]" />
             {t("newAddon")}
@@ -234,11 +256,11 @@ export default function AddonListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 flex flex-col gap-6 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 flex flex-col gap-5 sm:gap-6 max-w-7xl w-full">
         {/* Filters */}
-        <div className="p-4 bg-white rounded-2xl border border-zinc-200/80 shadow-2xs flex flex-wrap items-center gap-3">
+        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-stone-200/80 shadow-2xs grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 size-4 text-stone-400" />
             <Input
               placeholder={t("searchPlaceholder")}
               value={keyword}
@@ -246,22 +268,23 @@ export default function AddonListPage() {
                 setKeyword(e.target.value);
                 setPage(1);
               }}
-              className="ps-9 h-10 rounded-xl border-zinc-200 bg-zinc-50/50 text-xs shadow-none"
+              className="ps-9 h-10 rounded-xl border-stone-200/90 bg-stone-50/50 text-xs shadow-none"
             />
           </div>
 
-          <select
+          <AppSelect
             value={availableFilter}
-            onChange={(e) => {
-              setAvailableFilter(e.target.value as "all" | "true" | "false");
+            onValueChange={(val) => {
+              setAvailableFilter((val || "all") as "all" | "true" | "false");
               setPage(1);
             }}
-            className="h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none cursor-pointer min-w-[140px]"
-          >
-            <option value="all">{t("allStatus")}</option>
-            <option value="true">{tCommon("available")}</option>
-            <option value="false">{tCommon("unavailable")}</option>
-          </select>
+            options={[
+              { value: "all", label: t("allStatus") },
+              { value: "true", label: tCommon("available") },
+              { value: "false", label: tCommon("unavailable") },
+            ]}
+            className="w-full sm:w-[175px]"
+          />
 
           {(keyword || availableFilter !== "all") && (
             <Button
@@ -271,7 +294,7 @@ export default function AddonListPage() {
                 setAvailableFilter("all");
                 setPage(1);
               }}
-              className="h-10 px-3 text-xs text-zinc-500 hover:text-zinc-900 rounded-xl cursor-pointer gap-1.5"
+              className="h-10 px-3 text-xs text-stone-500 hover:text-primary rounded-xl cursor-pointer gap-1.5"
             >
               <RotateCcw className="size-3.5" />
               {tCommon("reset")}
@@ -303,33 +326,29 @@ export default function AddonListPage() {
                 description={t("table.emptyDescription")}
               />
             }
-            className="rounded-2xl border-zinc-200/80 shadow-2xs"
           />
         )}
 
-        {showModal && (
-          <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
-                <h3 className="font-bold text-base text-zinc-900">
-                  {editingAddon
-                    ? t("modal.editTitle", {
-                        name: pickLocalized(locale, editingAddon.nameEn, editingAddon.nameAr),
-                      })
-                    : t("modal.createTitle")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="text-zinc-400 hover:text-zinc-600 p-1 rounded-lg"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+        <Dialog open={showModal} onOpenChange={setShowModal} size="md">
+          <DialogContent onClose={() => setShowModal(false)}>
+            <DialogHeader icon={<PlusCircle className="size-5" />}>
+              <DialogTitle>
+                {editingAddon
+                  ? t("modal.editTitle", {
+                      name: pickLocalized(
+                        locale,
+                        editingAddon.nameEn,
+                        editingAddon.nameAr
+                      ),
+                    })
+                  : t("modal.createTitle")}
+              </DialogTitle>
+            </DialogHeader>
 
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+            <DialogBody>
+              <div className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.nameEn")}
                   </label>
                   <Input
@@ -340,8 +359,8 @@ export default function AddonListPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.nameAr")}
                   </label>
                   <Input
@@ -352,8 +371,8 @@ export default function AddonListPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.price")}
                   </label>
                   <Input
@@ -367,42 +386,42 @@ export default function AddonListPage() {
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 pt-1 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 pt-1 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isAvailable}
                     onChange={(e) => setIsAvailable(e.target.checked)}
-                    className="size-4 rounded text-brand-orange"
+                    className="size-4 rounded accent-primary"
                   />
                   {t("modal.availableCheckbox")}
                 </label>
               </div>
+            </DialogBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-xl"
-                >
-                  {tCommon("cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={isPending || nameEn.trim().length < 2 || price < 0}
-                  className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
-                >
-                  {isPending
-                    ? tCommon("saving")
-                    : editingAddon
-                    ? tCommon("saveChanges")
-                    : t("modal.createBtn")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+            <DialogFooter>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowModal(false)}
+                className="w-full sm:w-auto"
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSave}
+                disabled={isPending || nameEn.trim().length < 2 || price < 0}
+                className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white"
+              >
+                {isPending
+                  ? tCommon("saving")
+                  : editingAddon
+                  ? tCommon("saveChanges")
+                  : t("modal.createBtn")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

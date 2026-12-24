@@ -5,12 +5,27 @@ import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Save, Upload, X, ImagePlus, PlusCircle } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Upload,
+  X,
+  ImagePlus,
+  PlusCircle,
+  UtensilsCrossed,
+  Tags,
+  Sparkles,
+  Image as ImageIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Form } from "@/components/ui/form";
 import { UniInput } from "@/components/shared/UniInput";
 import { UniSelect } from "@/components/shared/UniSelect";
-import { createProductSchema, CreateProductFormData } from "../schema/product.schema";
+import {
+  createProductSchema,
+  CreateProductFormData,
+} from "../schema/product.schema";
 import { ApiProduct } from "../types/product.types";
 import { useCategories } from "@/features/dashboard/categories/hooks/useCategories";
 import { useAddons } from "@/features/dashboard/addons/hooks/useAddons";
@@ -49,7 +64,8 @@ export function ProductForm({
   const tCommon = useTranslations("common");
   const currency = tCommon("currency");
 
-  const { data: categoriesRes, isLoading: isCategoriesLoading } = useCategories();
+  const { data: categoriesRes, isLoading: isCategoriesLoading } =
+    useCategories();
   const { data: addonsRes, isLoading: isAddonsLoading } = useAddons({
     limit: 100,
     sort: "price",
@@ -69,7 +85,8 @@ export function ProductForm({
     defaultValues: {
       nameEn: initialProduct?.nameEn || initialProduct?.title || "",
       nameAr: initialProduct?.nameAr || initialProduct?.titleAr || "",
-      descriptionEn: initialProduct?.descriptionEn || initialProduct?.description || "",
+      descriptionEn:
+        initialProduct?.descriptionEn || initialProduct?.description || "",
       descriptionAr: initialProduct?.descriptionAr || "",
       price: initialProduct?.price ?? 0,
       priceAfterDiscount: initialProduct?.priceAfterDiscount ?? undefined,
@@ -86,7 +103,8 @@ export function ProductForm({
     form.reset({
       nameEn: initialProduct.nameEn || initialProduct.title || "",
       nameAr: initialProduct.nameAr || initialProduct.titleAr || "",
-      descriptionEn: initialProduct.descriptionEn || initialProduct.description || "",
+      descriptionEn:
+        initialProduct.descriptionEn || initialProduct.description || "",
       descriptionAr: initialProduct.descriptionAr || "",
       price: initialProduct.price ?? 0,
       priceAfterDiscount: initialProduct.priceAfterDiscount ?? undefined,
@@ -111,7 +129,11 @@ export function ProductForm({
     };
   }, [coverPreview, galleryPreviews]);
 
-  const selectedAddons = useWatch({ control: form.control, name: "addons" }) || [];
+  const selectedAddons =
+    useWatch({ control: form.control, name: "addons" }) || [];
+  const isAvailableVal =
+    useWatch({ control: form.control, name: "isAvailable" }) ?? true;
+  const isNewVal = useWatch({ control: form.control, name: "new" }) ?? false;
 
   const toggleAddon = (addonId: string) => {
     const current = form.getValues("addons") || [];
@@ -145,7 +167,8 @@ export function ProductForm({
   const onSubmit = (data: CreateProductFormData) => {
     const fd = new FormData();
     fd.append("nameEn", data.nameEn.trim());
-    if (data.nameAr && data.nameAr.trim()) fd.append("nameAr", data.nameAr.trim());
+    if (data.nameAr && data.nameAr.trim())
+      fd.append("nameAr", data.nameAr.trim());
     if (data.descriptionEn && data.descriptionEn.trim()) {
       fd.append("descriptionEn", data.descriptionEn.trim());
     }
@@ -200,172 +223,228 @@ export function ProductForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* Names */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <UniInput
-            control={form.control}
-            name="nameEn"
-            label={t("nameEn")}
-            placeholder={t("nameEnPlaceholder")}
-            required
-          />
-          <UniInput
-            control={form.control}
-            name="nameAr"
-            label={t("nameAr")}
-            placeholder={t("nameArPlaceholder")}
-          />
-        </div>
-
-        {/* Category & Pricing */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <UniSelect
-            control={form.control}
-            name="category"
-            label={t("category")}
-            placeholder={t("categoryPlaceholder")}
-            options={categoryOptions}
-            isLoading={isCategoriesLoading}
-            required
-          />
-
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              {t("regularPrice")}
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="0.5"
-              className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-              {...form.register("price")}
-            />
-            {form.formState.errors.price && (
-              <span className="text-xs text-red-500 mt-1 block">
-                {form.formState.errors.price.message}
-              </span>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              {t("discountPrice")}
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="0.5"
-              placeholder={t("discountPricePlaceholder")}
-              className="w-full h-10 px-3 rounded-xl border border-zinc-200 text-xs outline-none"
-              {...form.register("priceAfterDiscount")}
-            />
-            {form.formState.errors.priceAfterDiscount && (
-              <span className="text-xs text-red-500 mt-1 block">
-                {form.formState.errors.priceAfterDiscount.message}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Addons / Extras */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-semibold text-zinc-700 flex items-center gap-1.5">
-              <PlusCircle className="size-3.5 text-brand-orange" />
-              {t("addonsLabel")}
-            </label>
-            <Link
-              href="/addons"
-              className="text-[11px] font-semibold text-brand-orange hover:underline"
-            >
-              {t("manageAddons")}
-            </Link>
-          </div>
-          {isAddonsLoading ? (
-            <span className="text-xs text-zinc-400">{t("loadingAddons")}</span>
-          ) : addons.length === 0 ? (
-            <span className="text-xs text-zinc-400">{t("noAddonsYet")}</span>
-          ) : (
-            <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-zinc-200/80 bg-zinc-50/40">
-              {addons.map((addon) => {
-                const checked = selectedAddons.includes(addon._id);
-                return (
-                  <button
-                    key={addon._id}
-                    type="button"
-                    onClick={() => toggleAddon(addon._id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
-                      checked
-                        ? "bg-amber-50 border-brand-orange text-amber-900 font-semibold"
-                        : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100"
-                    }`}
-                  >
-                    <span>{pickLocalized(locale, addon.nameEn, addon.nameAr)}</span>
-                    <span className="text-[11px] opacity-75">
-                      +{addon.price} {currency}
-                    </span>
-                    {!addon.isAvailable && (
-                      <span className="text-[10px] text-zinc-400">{t("hiddenTag")}</span>
-                    )}
-                  </button>
-                );
-              })}
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="w-full grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start"
+      >
+        {/* Main Column: Basic Details, Pricing & Addons */}
+        <div className="xl:col-span-8 space-y-5 sm:space-y-6">
+          {/* Card 1: Dish Names & Descriptions */}
+          <div className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+              <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <UtensilsCrossed className="size-4.5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                  {t("nameEn").replace("*", "").trim()} /{" "}
+                  {t("nameAr")}
+                </h2>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Descriptions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              {t("descEn")}
-            </label>
-            <textarea
-              rows={3}
-              placeholder={t("descEnPlaceholder")}
-              className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none resize-none"
-              {...form.register("descriptionEn")}
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-1">
-              {t("descAr")}
-            </label>
-            <textarea
-              rows={3}
-              placeholder={t("descArPlaceholder")}
-              className="w-full p-3 rounded-xl border border-zinc-200 text-xs outline-none resize-none"
-              {...form.register("descriptionAr")}
-            />
-          </div>
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <UniInput
+                control={form.control}
+                name="nameEn"
+                label={t("nameEn")}
+                placeholder={t("nameEnPlaceholder")}
+                required
+              />
+              <UniInput
+                control={form.control}
+                name="nameAr"
+                label={t("nameAr")}
+                placeholder={t("nameArPlaceholder")}
+              />
+            </div>
 
-        {/* Variants / Colors */}
-        <UniInput
-          control={form.control}
-          name="colorsText"
-          label={t("variantsLabel")}
-          placeholder={t("variantsPlaceholder")}
-        />
-
-        {/* Cover Image & Gallery Upload (FormData) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-zinc-100">
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-2">
-              {t("coverImage")}
-            </label>
-            <div className="flex items-center gap-3">
-              {coverPreview && (
-                <img
-                  src={coverPreview}
-                  alt="Cover preview"
-                  className="size-16 rounded-xl object-cover border border-zinc-200 shrink-0"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-stone-700 block">
+                  {t("descEn")}
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder={t("descEnPlaceholder")}
+                  className="w-full p-3.5 rounded-xl border border-stone-200/90 bg-white text-sm outline-none resize-none hover:border-stone-300 focus:border-primary focus:ring-3 focus:ring-primary/15 transition-all"
+                  {...form.register("descriptionEn")}
                 />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-stone-700 block">
+                  {t("descAr")}
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder={t("descArPlaceholder")}
+                  className="w-full p-3.5 rounded-xl border border-stone-200/90 bg-white text-sm outline-none resize-none hover:border-stone-300 focus:border-primary focus:ring-3 focus:ring-primary/15 transition-all"
+                  {...form.register("descriptionAr")}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Category, Pricing & Variants */}
+          <div className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+              <div className="size-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                <Tags className="size-4.5" />
+              </div>
+              <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                {t("category")} &bull; {t("regularPrice").replace("*", "").trim()}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <UniSelect
+                control={form.control}
+                name="category"
+                label={t("category")}
+                placeholder={t("categoryPlaceholder")}
+                options={categoryOptions}
+                isLoading={isCategoriesLoading}
+                required
+              />
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-stone-700 block">
+                  {t("regularPrice")}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  className="w-full h-10.5 px-3.5 rounded-xl border border-stone-200/90 bg-white text-sm outline-none hover:border-stone-300 focus:border-primary focus:ring-3 focus:ring-primary/15 transition-all"
+                  {...form.register("price")}
+                />
+                {form.formState.errors.price && (
+                  <span className="text-xs text-red-500 mt-1 block">
+                    {form.formState.errors.price.message}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-stone-700 block">
+                  {t("discountPrice")}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  placeholder={t("discountPricePlaceholder")}
+                  className="w-full h-10.5 px-3.5 rounded-xl border border-stone-200/90 bg-white text-sm outline-none hover:border-stone-300 focus:border-primary focus:ring-3 focus:ring-primary/15 transition-all"
+                  {...form.register("priceAfterDiscount")}
+                />
+                {form.formState.errors.priceAfterDiscount && (
+                  <span className="text-xs text-red-500 mt-1 block">
+                    {form.formState.errors.priceAfterDiscount.message}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <UniInput
+              control={form.control}
+              name="colorsText"
+              label={t("variantsLabel")}
+              placeholder={t("variantsPlaceholder")}
+            />
+          </div>
+
+          {/* Card 3: Addons / Extras */}
+          <div className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5">
+                <div className="size-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <PlusCircle className="size-4.5" />
+                </div>
+                <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                  {t("addonsLabel")}
+                </h2>
+              </div>
+              <Link
+                href="/addons"
+                className="text-xs font-semibold text-primary hover:underline shrink-0"
+              >
+                {t("manageAddons")}
+              </Link>
+            </div>
+
+            {isAddonsLoading ? (
+              <span className="text-xs text-stone-400">
+                {t("loadingAddons")}
+              </span>
+            ) : addons.length === 0 ? (
+              <span className="text-xs text-stone-400">{t("noAddonsYet")}</span>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {addons.map((addon) => {
+                  const checked = selectedAddons.includes(addon._id);
+                  return (
+                    <button
+                      key={addon._id}
+                      type="button"
+                      onClick={() => toggleAddon(addon._id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center gap-2 ${
+                        checked
+                          ? "bg-primary/10 border-primary text-primary font-bold shadow-2xs ring-2 ring-primary/10"
+                          : "bg-stone-50/70 border-stone-200 text-stone-600 hover:bg-stone-100 hover:border-stone-300"
+                      }`}
+                    >
+                      <span>
+                        {pickLocalized(locale, addon.nameEn, addon.nameAr)}
+                      </span>
+                      <span
+                        className={`text-[11px] px-1.5 py-0.5 rounded-md ${
+                          checked
+                            ? "bg-primary text-white"
+                            : "bg-white text-stone-500 border border-stone-200/70"
+                        }`}
+                      >
+                        +{addon.price} {currency}
+                      </span>
+                      {!addon.isAvailable && (
+                        <span className="text-[10px] text-stone-400">
+                          {t("hiddenTag")}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Side Column: Media, Visibility & Save Actions */}
+        <div className="xl:col-span-4 space-y-5 sm:space-y-6 xl:sticky xl:top-24">
+          {/* Media Card */}
+          <div className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+              <div className="size-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+                <ImageIcon className="size-4.5" />
+              </div>
+              <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                {t("coverImage")}
+              </h2>
+            </div>
+
+            {/* Cover Image Drop Area */}
+            <div className="space-y-3">
+              {coverPreview && (
+                <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-stone-200 bg-stone-50">
+                  <img
+                    src={coverPreview}
+                    alt="Cover preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               )}
-              <label className="flex-1 flex items-center justify-center gap-2 h-16 px-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer transition-colors">
-                <Upload className="size-4 text-zinc-400" />
-                <span className="truncate">
+              <label className="w-full flex flex-col items-center justify-center gap-1.5 py-5 px-4 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/50 hover:bg-primary/[0.04] hover:border-primary/40 text-xs font-semibold text-stone-600 cursor-pointer transition-all text-center">
+                <Upload className="size-5 text-primary" />
+                <span className="truncate max-w-full">
                   {coverFile ? coverFile.name : t("chooseCover")}
                 </span>
                 <input
@@ -376,108 +455,121 @@ export function ProductForm({
                 />
               </label>
             </div>
-          </div>
 
-          <div>
-            <label className="text-xs font-semibold text-zinc-700 block mb-2">
-              {t("galleryImages")}
-            </label>
-            <label className="flex items-center justify-center gap-2 h-16 px-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 hover:bg-zinc-100/70 text-xs font-medium text-zinc-600 cursor-pointer transition-colors">
-              <ImagePlus className="size-4 text-zinc-400" />
-              <span>
-                {galleryFiles.length > 0
-                  ? t("imagesSelected", { count: galleryFiles.length })
-                  : t("addGalleryImages")}
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleGalleryChange}
-                className="hidden"
-              />
-            </label>
+            {/* Gallery Images */}
+            <div className="space-y-2.5 pt-3 border-t border-stone-100">
+              <label className="text-xs font-semibold text-stone-700 block">
+                {t("galleryImages")}
+              </label>
+              <label className="flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-dashed border-stone-300 bg-stone-50/60 hover:bg-primary/[0.04] hover:border-primary/40 text-xs font-medium text-stone-600 cursor-pointer transition-all">
+                <ImagePlus className="size-4 text-primary shrink-0" />
+                <span>
+                  {galleryFiles.length > 0
+                    ? t("imagesSelected", { count: galleryFiles.length })
+                    : t("addGalleryImages")}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleGalleryChange}
+                  className="hidden"
+                />
+              </label>
 
-            {(galleryPreviews.length > 0 || existingImages.length > 0) && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {galleryPreviews.map((url, idx) => (
-                  <div key={url} className="relative size-12">
-                    <img
-                      src={url}
-                      alt={`Gallery ${idx + 1}`}
-                      className="size-12 rounded-lg object-cover border border-zinc-200"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeGalleryFile(idx)}
-                      className="absolute -top-1.5 -end-1.5 size-4 rounded-full bg-zinc-900 text-white flex items-center justify-center"
-                    >
-                      <X className="size-2.5" />
-                    </button>
-                  </div>
-                ))}
-                {galleryPreviews.length === 0 &&
-                  existingImages.map((url, idx) => (
-                    <img
-                      key={url + idx}
-                      src={url}
-                      alt={`Current ${idx + 1}`}
-                      className="size-12 rounded-lg object-cover border border-zinc-200 opacity-80"
-                    />
+              {(galleryPreviews.length > 0 || existingImages.length > 0) && (
+                <div className="grid grid-cols-4 gap-2 pt-1">
+                  {galleryPreviews.map((url, idx) => (
+                    <div key={url} className="relative aspect-square">
+                      <img
+                        src={url}
+                        alt={`Gallery ${idx + 1}`}
+                        className="w-full h-full rounded-xl object-cover border border-stone-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeGalleryFile(idx)}
+                        className="absolute -top-1.5 -end-1.5 size-5 rounded-full bg-stone-900 text-white flex items-center justify-center cursor-pointer shadow-sm"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
                   ))}
-              </div>
-            )}
+                  {galleryPreviews.length === 0 &&
+                    existingImages.map((url, idx) => (
+                      <img
+                        key={url + idx}
+                        src={url}
+                        alt={`Current ${idx + 1}`}
+                        className="aspect-square w-full rounded-xl object-cover border border-stone-200 opacity-85"
+                      />
+                    ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Flags */}
-        <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-zinc-100">
-          <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-            <input
-              type="checkbox"
-              className="size-4 rounded text-brand-orange"
-              {...form.register("isAvailable")}
-            />
-            {t("availableFlag")}
-          </label>
+          {/* Availability & Publishing Card */}
+          <div className="bg-white rounded-2xl border border-stone-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+              <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Sparkles className="size-4.5" />
+              </div>
+              <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                {tCommon("status")}
+              </h2>
+            </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-            <input
-              type="checkbox"
-              className="size-4 rounded text-brand-orange"
-              {...form.register("new")}
-            />
-            {t("newFlag")}
-          </label>
-        </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stone-50/80 border border-stone-100">
+                <span className="text-xs font-semibold text-stone-700">
+                  {t("availableFlag")}
+                </span>
+                <Switch
+                  checked={isAvailableVal}
+                  onCheckedChange={(v) => form.setValue("isAvailable", v)}
+                />
+              </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-zinc-100">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            className="rounded-xl text-xs"
-          >
-            {tCommon("cancel")}
-          </Button>
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                {submittingLabel}
-              </>
-            ) : (
-              <>
-                <Save className="size-4" />
-                {submitLabel}
-              </>
-            )}
-          </Button>
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stone-50/80 border border-stone-100">
+                <span className="text-xs font-semibold text-stone-700">
+                  {t("newFlag")}
+                </span>
+                <Switch
+                  checked={isNewVal}
+                  onCheckedChange={(v) => form.setValue("new", v)}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-3 border-t border-stone-100">
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-semibold gap-2 shadow-sm shadow-primary/20 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    {submittingLabel}
+                  </>
+                ) : (
+                  <>
+                    <Save className="size-4" />
+                    {submitLabel}
+                  </>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onCancel}
+                className="w-full h-10 rounded-xl text-xs"
+              >
+                {tCommon("cancel")}
+              </Button>
+            </div>
+          </div>
         </div>
       </form>
     </Form>

@@ -194,6 +194,7 @@
       "items": "ITEMS",
       "total": "TOTAL",
       "zoneDriver": "ZONE / DRIVER",
+      "map": "MAP",
       "status": "STATUS",
       "orderPrefix": "Order #",
       "itemsCount": "{count} items",
@@ -219,6 +220,8 @@
       "cancelOrder": "Cancel Order",
       "confirmCancellation": "Confirm Cancellation",
       "markOrderPaid": "Mark Order as Paid",
+      "printInvoice": "Print Invoice",
+      "openLocationMap": "Open Location on Map",
       "backToOrders": "Back to Orders",
       "deleteConfirm": "Delete this order permanently?"
     },
@@ -640,6 +643,28 @@
     "loading": "Loading notifications...",
     "empty": "No recent notifications in inbox.",
     "read": "Read",
+    "unread": "Unread",
+    "markRead": "Mark as Read",
+    "itemLabel": "notifications",
+    "searchPlaceholder": "Search notifications...",
+    "stats": {
+      "total": "Total Notifications",
+      "unread": "Unread",
+      "read": "Read"
+    },
+    "tabs": {
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read"
+    },
+    "table": {
+      "status": "STATUS",
+      "notification": "NOTIFICATION",
+      "type": "TYPE",
+      "date": "DATE & TIME",
+      "emptyTitle": "No notifications found",
+      "emptyDesc": "Order alerts and broadcast announcements will appear here."
+    },
     "modal": {
       "title": "Broadcast Push Announcement",
       "description": "This sends an instant push notification and inbox message to every customer device.",
@@ -794,6 +819,11 @@
     "allowCustomerCancel": "Allow customers to cancel orders while status is still Pending",
     "rejectionReasons": "Preset Rejection Reasons (one per line)",
     "savingProfile": "Saving Profile...",
-    "saveProfile": "Save Restaurant Profile"
+    "saveProfile": "Save Restaurant Profile",
+    "tabs": {
+      "profile": "Store Profile & Contact",
+      "hours": "Opening Hours",
+      "operations": "Orders & Operations"
+    }
   }
 }

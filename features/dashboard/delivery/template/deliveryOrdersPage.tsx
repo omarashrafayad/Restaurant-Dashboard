@@ -9,18 +9,25 @@ import {
   Clock,
   Phone,
   MapPin,
-  Navigation,
   Banknote,
   RefreshCw,
   Eye,
   Package,
-  AlertCircle,
   Loader2,
-  X,
+  Calendar,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogBody,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import GlobalError from "@/components/shared/globalerror";
 import EmptyState from "@/components/shared/EmptyState";
@@ -48,8 +55,8 @@ const statusBadgeStyles: Record<string, { bg: string; text: string }> = {
     text: "text-emerald-700",
   },
   cancelled: {
-    bg: "bg-zinc-100 border-zinc-200",
-    text: "text-zinc-600",
+    bg: "bg-stone-100 border-stone-200",
+    text: "text-stone-600",
   },
   rejected: {
     bg: "bg-rose-50 border-rose-200",
@@ -68,6 +75,7 @@ export default function DeliveryOrdersPage() {
   const [scope, setScope] = React.useState<ScopeTab>("active");
   const [date, setDate] = React.useState("");
   const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(20);
   const [confirmOrder, setConfirmOrder] = React.useState<ApiOrder | null>(null);
 
   const {
@@ -78,7 +86,7 @@ export default function DeliveryOrdersPage() {
     refetch,
   } = useDeliveryOrders({
     page,
-    limit: 20,
+    limit: pageSize,
     scope: scope === "all" ? undefined : scope,
     date: date || undefined,
     sort: "-createdAt",
@@ -86,7 +94,7 @@ export default function DeliveryOrdersPage() {
 
   const deliverMutation = useMarkOrderDelivered();
 
-  const orders = response?.items || [];
+  const orders = React.useMemo(() => response?.items || [], [response?.items]);
   const totalCount = response?.totalCount ?? 0;
   const totalPages = response?.totalPages ?? 1;
 
@@ -107,10 +115,250 @@ export default function DeliveryOrdersPage() {
     });
   };
 
-  const getStatusLabel = (status: string) => {
-    const known = ["pending", "accepted", "preparing", "on_the_way", "delivered", "rejected", "cancelled"];
-    return known.includes(status) ? tOrders(`statuses.${status}` as any) : status;
-  };
+  const getStatusLabel = React.useCallback(
+    (status: string) => {
+      const known = [
+        "pending",
+        "accepted",
+        "preparing",
+        "on_the_way",
+        "delivered",
+        "rejected",
+        "cancelled",
+      ];
+      return known.includes(status)
+        ? tOrders(`statuses.${status}` as any)
+        : status;
+    },
+    [tOrders]
+  );
+
+  const columns = React.useMemo<UniTableColumn<ApiOrder>[]>(
+    () => [
+      {
+        id: "order_number",
+        header: tOrders("table.orderNumber"),
+        cell: (_, order) => (
+          <Link
+            href={`/delivery/${order._id}`}
+            className="flex items-center gap-2.5 group cursor-pointer"
+          >
+            <div className="size-9 rounded-xl bg-primary/[0.08] border border-primary/15 text-primary font-extrabold text-xs flex items-center justify-center shrink-0">
+              #{order.orderNumber || order._id.slice(-4)}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-stone-900 group-hover:text-primary transition-colors">
+                {tOrders("table.orderPrefix")}
+                {order.orderNumber || order._id.slice(-4)}
+              </span>
+              <span className="text-[11px] text-stone-400 flex items-center gap-1">
+                <Clock className="size-3" />
+                {new Date(order.createdAt).toLocaleTimeString(
+                  locale === "ar" ? "ar-EG" : undefined,
+                  {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }
+                )}
+                {typeof order.remainingMinutes === "number" &&
+                  order.status === "on_the_way" && (
+                    <span className="text-primary font-semibold ms-1">
+                      • {tCommon("minLeft", { minutes: order.remainingMinutes })}
+                    </span>
+                  )}
+              </span>
+            </div>
+          </Link>
+        ),
+      },
+      {
+        id: "customer",
+        header: tOrders("table.customer"),
+        cell: (_, order) => {
+          const phone = order.customer?.phone || order.shippingAddress?.phone;
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm font-semibold text-stone-900 leading-tight">
+                {order.customer?.name || tCommon("roles.user")}
+              </span>
+              {phone ? (
+                <a
+                  href={`tel:${phone}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-1 mt-0.5"
+                >
+                  <Phone className="size-3 shrink-0" />
+                  <span dir="ltr">{phone}</span>
+                </a>
+              ) : (
+                <span className="text-xs text-stone-400 mt-0.5">—</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "items",
+        header: tOrders("table.items"),
+        cell: (_, order) => (
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-stone-700">
+              {tOrders("table.itemsCount", {
+                count: order.cartItems?.length || 0,
+              })}
+            </span>
+            <span className="text-xs text-stone-400 line-clamp-1 max-w-[170px]">
+              {order.cartItems
+                ?.map(
+                  (it) =>
+                    `${it.quantity}x ${pickLocalized(
+                      locale,
+                      it.title || it.name,
+                      it.titleAr || it.nameAr,
+                      "Dish"
+                    )}`
+                )
+                .join(", ")}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "address",
+        header: tOrders("detail.deliveryAddress"),
+        cell: (_, order) => {
+          const zoneLabel = pickLocalized(
+            locale,
+            order.deliveryZone?.name || order.shippingAddress?.city,
+            order.deliveryZone?.nameAr || order.shippingAddress?.cityAr,
+            tOrders("table.directDelivery")
+          );
+          return (
+            <div className="flex flex-col max-w-[200px]">
+              <span className="text-sm font-semibold text-stone-800 truncate">
+                {zoneLabel}
+                {order.shippingAddress?.alias
+                  ? ` (${order.shippingAddress.alias})`
+                  : ""}
+              </span>
+              <span className="text-xs text-stone-400 truncate">
+                {order.shippingAddress?.details ||
+                  tOrders("table.directDelivery")}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "map",
+        header: tOrders("table.map"),
+        className: "w-20",
+        cell: (_, order) => {
+          const mapUrl = getOrderMapUrl(order.shippingAddress);
+          if (!mapUrl) {
+            return <span className="text-xs text-stone-300">—</span>;
+          }
+          return (
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              title={tOrders("actions.openLocationMap")}
+              aria-label={tOrders("actions.openLocationMap")}
+              className="size-9 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-600 hover:bg-sky-600 hover:text-white hover:border-sky-600 flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs"
+            >
+              <MapPin className="size-4" />
+            </a>
+          );
+        },
+      },
+      {
+        id: "total",
+        header: tOrders("table.total"),
+        cell: (_, order) => {
+          const isCashDue =
+            order.paymentMethodType === "cash" && !order.isPaid;
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm font-extrabold text-stone-900">
+                {order.totalOrderPrice?.toLocaleString()} {currency}
+              </span>
+              <span
+                className={cn(
+                  "text-[11px] font-semibold",
+                  isCashDue ? "text-primary" : "text-emerald-600"
+                )}
+              >
+                {isCashDue
+                  ? t("collectCashLabel")
+                  : t("paidLabel", {
+                      method: order.paymentMethodType?.toUpperCase(),
+                    })}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "status",
+        header: tOrders("table.status"),
+        cell: (_, order) => {
+          const badgeStyle = statusBadgeStyles[order.status] || {
+            bg: "bg-stone-50 border-stone-200",
+            text: "text-stone-700",
+          };
+          return (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0",
+                badgeStyle.bg,
+                badgeStyle.text
+              )}
+            >
+              {order.status === "on_the_way" ? (
+                <Truck className="size-3" />
+              ) : (
+                <CheckCircle2 className="size-3" />
+              )}
+              {getStatusLabel(order.status)}
+            </span>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "",
+        className: "w-44 text-end",
+        cell: (_, order) => (
+          <div className="flex items-center justify-end gap-1.5">
+            <Link href={`/delivery/${order._id}`}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-lg text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
+                title={t("details")}
+              >
+                <Eye className="size-4" />
+              </Button>
+            </Link>
+
+            {order.status === "on_the_way" && (
+              <Button
+                size="sm"
+                onClick={() => setConfirmOrder(order)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs h-8 px-2.5 font-semibold gap-1 cursor-pointer"
+              >
+                <CheckCircle2 className="size-3.5" />
+                {t("markDelivered")}
+              </Button>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [currency, getStatusLabel, locale, t, tCommon, tOrders]
+  );
 
   return (
     <div className="flex flex-col min-h-full">
@@ -131,54 +379,54 @@ export default function DeliveryOrdersPage() {
         }
       />
 
-      <main className="flex-1 p-4 sm:p-6 md:p-8 flex flex-col gap-6 max-w-6xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 flex flex-col gap-5 sm:gap-6 w-full">
         {/* Driver Quick Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs flex items-center justify-between">
             <div>
               <span className="text-2xl font-extrabold text-indigo-600">
                 {activeCount}
               </span>
-              <span className="text-xs text-zinc-500 block mt-0.5">
+              <span className="text-xs text-stone-500 block mt-0.5">
                 {t("stats.onTheWay")}
               </span>
             </div>
-            <div className="size-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="size-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <Truck className="size-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs flex items-center justify-between">
             <div>
-              <span className="text-2xl font-extrabold text-amber-600">
+              <span className="text-2xl font-extrabold text-primary">
                 {cashToCollect.toLocaleString()} {currency}
               </span>
-              <span className="text-xs text-zinc-500 block mt-0.5">
+              <span className="text-xs text-stone-500 block mt-0.5">
                 {t("stats.cashToCollect")}
               </span>
             </div>
-            <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="size-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Banknote className="size-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs flex items-center justify-between">
             <div>
-              <span className="text-2xl font-extrabold text-zinc-900">
+              <span className="text-2xl font-extrabold text-stone-900">
                 {totalCount}
               </span>
-              <span className="text-xs text-zinc-500 block mt-0.5">
+              <span className="text-xs text-stone-500 block mt-0.5">
                 {t("stats.totalMatching")}
               </span>
             </div>
-            <div className="size-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="size-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Package className="size-5" />
             </div>
           </div>
         </div>
 
         {/* Scope Tabs & Date Filter */}
-        <div className="p-4 bg-white rounded-2xl border border-zinc-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
@@ -195,10 +443,10 @@ export default function DeliveryOrdersPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer",
+                  "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                   scope === tab.value
-                    ? "bg-[#FFF9F2] border-brand-orange text-[#D97706]"
-                    : "bg-zinc-50 border-zinc-200/70 text-zinc-600 hover:bg-zinc-100"
+                    ? "bg-primary text-white border-primary shadow-xs shadow-primary/20"
+                    : "bg-stone-50 border-stone-200/80 text-stone-600 hover:bg-stone-100"
                 )}
               >
                 {tab.label}
@@ -207,15 +455,18 @@ export default function DeliveryOrdersPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                setPage(1);
-              }}
-              className="h-9 w-40 rounded-xl text-xs bg-white"
-            />
+            <div className="relative flex-1 sm:w-44">
+              <Calendar className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-stone-400 pointer-events-none" />
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setPage(1);
+                }}
+                className="ps-8.5 h-9.5 w-full rounded-xl text-xs bg-white"
+              />
+            </div>
             {date && (
               <Button
                 variant="ghost"
@@ -224,7 +475,7 @@ export default function DeliveryOrdersPage() {
                   setDate("");
                   setPage(1);
                 }}
-                className="h-9 rounded-xl text-xs text-zinc-500"
+                className="h-9.5 rounded-xl text-xs text-stone-500 hover:text-primary"
               >
                 {tCommon("clear")}
               </Button>
@@ -232,331 +483,124 @@ export default function DeliveryOrdersPage() {
           </div>
         </div>
 
-        {/* Orders List */}
+        {/* Orders Table */}
         {isLoading ? (
           <LoadingSpinner title={t("loading")} />
         ) : isError ? (
           <GlobalError message={t("failed")} />
-        ) : orders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-zinc-200/80 p-8 shadow-2xs">
-            <EmptyState
-              icon={Truck}
-              title={scope === "active" ? t("emptyActiveTitle") : t("emptyAllTitle")}
-              description={scope === "active" ? t("emptyActiveDesc") : t("emptyAllDesc")}
-            />
-          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {orders.map((order) => {
-              const badgeStyle = statusBadgeStyles[order.status] || {
-                bg: "bg-zinc-50 border-zinc-200",
-                text: "text-zinc-700",
-              };
-              const customerPhone =
-                order.customer?.phone || order.shippingAddress?.phone;
-              const mapUrl = getOrderMapUrl(order.shippingAddress);
-              const isCashDue =
-                order.paymentMethodType === "cash" && !order.isPaid;
-              const zoneLabel = pickLocalized(
-                locale,
-                order.deliveryZone?.name || order.shippingAddress?.city,
-                order.deliveryZone?.nameAr || order.shippingAddress?.cityAr,
-                tOrders("table.directDelivery")
-              );
-
-              return (
-                <div
-                  key={order._id}
-                  className={cn(
-                    "bg-white rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4 transition-all",
-                    order.status === "on_the_way"
-                      ? "border-indigo-200/90 ring-1 ring-indigo-500/5"
-                      : "border-zinc-200/80"
-                  )}
-                >
-                  {/* Top Row: Order # + Status */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="size-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold text-sm flex items-center justify-center shrink-0">
-                        #{order.orderNumber || order._id.slice(-4)}
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-sm text-zinc-900">
-                          {order.customer?.name || tCommon("roles.user")}
-                        </h3>
-                        <span className="text-[11px] text-zinc-400 flex items-center gap-1 mt-0.5">
-                          <Clock className="size-3" />
-                          {new Date(order.createdAt).toLocaleTimeString(locale === "ar" ? "ar-EG" : undefined, {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                          {typeof order.remainingMinutes === "number" &&
-                            order.status === "on_the_way" && (
-                              <span className="text-amber-700 font-semibold ms-1">
-                                • {tCommon("minLeft", { minutes: order.remainingMinutes })}
-                              </span>
-                            )}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0",
-                        badgeStyle.bg,
-                        badgeStyle.text
-                      )}
-                    >
-                      {order.status === "on_the_way" ? (
-                        <Truck className="size-3" />
-                      ) : (
-                        <CheckCircle2 className="size-3" />
-                      )}
-                      {getStatusLabel(order.status)}
-                    </span>
-                  </div>
-
-                  {/* Address & Contact */}
-                  <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-100 space-y-2 text-xs">
-                    <div className="flex items-start gap-2">
-                      <MapPin className="size-4 text-brand-orange shrink-0 mt-0.5" />
-                      <div className="min-w-0 flex-1">
-                        <span className="font-bold text-zinc-900 block">
-                          {zoneLabel}
-                          {order.shippingAddress?.alias
-                            ? ` (${order.shippingAddress.alias})`
-                            : ""}
-                        </span>
-                        <p className="text-zinc-600 mt-0.5">
-                          {order.shippingAddress?.details || tOrders("table.directDelivery")}
-                        </p>
-                        {(order.shippingAddress?.building ||
-                          order.shippingAddress?.floor ||
-                          order.shippingAddress?.apartment) && (
-                          <span className="text-zinc-500 block mt-0.5">
-                            {tOrders("detail.bldgFloorApt", {
-                              building: order.shippingAddress.building || "—",
-                              floor: order.shippingAddress.floor || "—",
-                              apartment: order.shippingAddress.apartment || "—",
-                            })}
-                          </span>
-                        )}
-                        {order.shippingAddress?.landmark && (
-                          <span className="text-zinc-500 block mt-0.5">
-                            {tOrders("detail.landmark", {
-                              landmark: order.shippingAddress.landmark,
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-zinc-200/60">
-                      {customerPhone && (
-                        <a
-                          href={`tel:${customerPhone}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-zinc-800 hover:border-brand-orange hover:text-brand-orange font-semibold transition-colors"
-                        >
-                          <Phone className="size-3.5" />
-                          <span dir="ltr">{customerPhone}</span>
-                        </a>
-                      )}
-                      {mapUrl && (
-                        <a
-                          href={mapUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 font-semibold transition-colors"
-                        >
-                          <Navigation className="size-3.5" />
-                          {t("openMaps")}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Items & Notes Summary */}
-                  <div className="space-y-1.5 text-xs">
-                    <div className="text-zinc-600 space-y-1">
-                      {order.cartItems?.slice(0, 3).map((item, idx) => (
-                        <div key={idx} className="flex items-start justify-between gap-2">
-                          <span className="font-medium text-zinc-800">
-                            {item.quantity}x{" "}
-                            {pickLocalized(locale, item.title || item.name, item.titleAr || item.nameAr, "Dish")}
-                            {item.addons && item.addons.length > 0 && (
-                              <span className="text-zinc-400 font-normal">
-                                {" "}
-                                (+
-                                {item.addons
-                                  .map((a) => pickLocalized(locale, a.nameEn, a.nameAr))
-                                  .join(", ")}
-                                )
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      ))}
-                      {(order.cartItems?.length || 0) > 3 && (
-                        <span className="text-[11px] text-zinc-400 block">
-                          {t("moreItems", { count: (order.cartItems?.length || 0) - 3 })}
-                        </span>
-                      )}
-                    </div>
-
-                    {order.notes && (
-                      <div className="p-2 rounded-lg bg-amber-50 border border-amber-200/70 text-[11px] text-amber-900 flex items-start gap-1.5">
-                        <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
-                        <span>{order.notes}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Payment & Actions Footer */}
-                  <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span className="text-base font-extrabold text-zinc-900 block">
-                        {order.totalOrderPrice?.toLocaleString()} {currency}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-[11px] font-semibold",
-                          isCashDue ? "text-amber-700" : "text-emerald-600"
-                        )}
-                      >
-                        {isCashDue
-                          ? t("collectCashLabel")
-                          : t("paidLabel", { method: order.paymentMethodType?.toUpperCase() })}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Link href={`/delivery/${order._id}`}>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="rounded-xl text-xs h-9 gap-1.5 cursor-pointer"
-                        >
-                          <Eye className="size-3.5" />
-                          {t("details")}
-                        </Button>
-                      </Link>
-
-                      {order.status === "on_the_way" && (
-                        <Button
-                          size="sm"
-                          onClick={() => setConfirmOrder(order)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs h-9 font-semibold gap-1.5 cursor-pointer"
-                        >
-                          <CheckCircle2 className="size-3.5" />
-                          {t("markDelivered")}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-xs text-zinc-500">
-              {tCommon("pageOf", { page, totalPages, total: totalCount })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-xl text-xs"
-              >
-                {tCommon("previous")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-xl text-xs"
-              >
-                {tCommon("next")}
-              </Button>
-            </div>
-          </div>
+          <UniTable
+            data={orders}
+            columns={columns}
+            enablePagination={false}
+            pageSize={pageSize}
+            itemLabel={tOrders("itemLabel")}
+            serverPagination={{
+              currentPage: page,
+              totalPages,
+              totalItems: totalCount,
+              onPageChange: (newPage) => setPage(newPage),
+              pageSizeOptions: [10, 20, 50],
+              onPageSizeChange: (newSize) => {
+                setPageSize(newSize);
+                setPage(1);
+              },
+            }}
+            emptyMessage={
+              <EmptyState
+                icon={Truck}
+                title={
+                  scope === "active"
+                    ? t("emptyActiveTitle")
+                    : t("emptyAllTitle")
+                }
+                description={
+                  scope === "active"
+                    ? t("emptyActiveDesc")
+                    : t("emptyAllDesc")
+                }
+              />
+            }
+          />
         )}
       </main>
 
       {/* Confirm Delivery Modal */}
-      {confirmOrder && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
-              <h3 className="font-bold text-base text-zinc-900">
-                {t("confirmTitle", {
-                  number: confirmOrder.orderNumber || confirmOrder._id.slice(-4),
-                })}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setConfirmOrder(null)}
-                className="text-zinc-400 hover:text-zinc-600 p-1 rounded-lg cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
+      <Dialog
+        open={!!confirmOrder}
+        onOpenChange={(open) => !open && setConfirmOrder(null)}
+        size="sm"
+      >
+        <DialogContent onClose={() => setConfirmOrder(null)}>
+          <DialogHeader
+            icon={<CheckCircle2 className="size-5 text-emerald-600" />}
+            className="[&>div:first-child]:bg-emerald-50"
+          >
+            <DialogTitle>
+              {confirmOrder
+                ? t("confirmTitle", {
+                    number:
+                      confirmOrder.orderNumber || confirmOrder._id.slice(-4),
+                  })
+                : ""}
+            </DialogTitle>
+          </DialogHeader>
 
-            <div className="space-y-2 text-xs text-zinc-600">
-              <p>
-                {t("confirmBody", {
-                  customer: confirmOrder.customer?.name || tCommon("roles.user"),
-                })}
-              </p>
-              {confirmOrder.paymentMethodType === "cash" && !confirmOrder.isPaid && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold flex items-center gap-2">
-                  <Banknote className="size-4 shrink-0" />
-                  <span>
-                    {t("confirmCashAlert", {
-                      amount: confirmOrder.totalOrderPrice?.toLocaleString() ?? 0,
-                    })}
-                  </span>
-                </div>
+          <DialogBody>
+            {confirmOrder && (
+              <div className="space-y-3 text-xs text-stone-600">
+                <p>
+                  {t("confirmBody", {
+                    customer:
+                      confirmOrder.customer?.name || tCommon("roles.user"),
+                  })}
+                </p>
+                {confirmOrder.paymentMethodType === "cash" &&
+                  !confirmOrder.isPaid && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold flex items-center gap-2.5">
+                      <Banknote className="size-4 shrink-0 text-amber-700" />
+                      <span>
+                        {t("confirmCashAlert", {
+                          amount:
+                            confirmOrder.totalOrderPrice?.toLocaleString() ?? 0,
+                        })}
+                      </span>
+                    </div>
+                  )}
+              </div>
+            )}
+          </DialogBody>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmOrder(null)}
+              className="w-full sm:w-auto"
+            >
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleConfirmDeliver}
+              disabled={deliverMutation.isPending}
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+            >
+              {deliverMutation.isPending ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {t("confirming")}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5" />
+                  {t("confirmBtn")}
+                </>
               )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirmOrder(null)}
-                className="rounded-xl cursor-pointer"
-              >
-                {tCommon("cancel")}
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleConfirmDeliver}
-                disabled={deliverMutation.isPending}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer gap-1.5"
-              >
-                {deliverMutation.isPending ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    {t("confirming")}
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="size-3.5" />
-                    {t("confirmBtn")}
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

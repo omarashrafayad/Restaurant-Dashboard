@@ -41,7 +41,9 @@
   --color-card: var(--card);
   --color-brand-orange: var(--brand-orange);
   --color-brand-burgundy: var(--brand-burgundy);
+  --color-brand-gold: var(--brand-gold);
   --color-brand-green: var(--brand-green);
+  --color-divider: var(--border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -52,85 +54,128 @@
 }
 
 :root {
-  --background: #F8F9FA;
-  --foreground: #09090B;
+  /* Take Five Culinary Brand Palette (Derived from Logo: Deep Crimson Burgundy + Golden Amber) */
+  --background: #FAF8F6;
+  --foreground: #1C1917;
   --card: #FFFFFF;
-  --card-foreground: #09090B;
+  --card-foreground: #1C1917;
   --popover: #FFFFFF;
-  --popover-foreground: #09090B;
-  --primary: #F59E0B;
+  --popover-foreground: #1C1917;
+
+  /* Primary: Take Five Signature Crimson Burgundy */
+  --primary: #9B1B20;
   --primary-foreground: #FFFFFF;
-  --brand-orange: #F59E0B;
-  --brand-burgundy: #8B1E2D;
+
+  /* Brand Tokens */
+  --brand-burgundy: #9B1B20;
+  --brand-gold: #F5A623;
+  --brand-orange: #9B1B20;
   --brand-green: #16A34A;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: #F4F4F5;
-  --muted-foreground: #71717A;
-  --accent: #F4F4F5;
-  --accent-foreground: #18181B;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #E4E4E7;
-  --input: #E4E4E7;
-  --ring: #F59E0B;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+
+  --secondary: #F5F2EE;
+  --secondary-foreground: #292524;
+  --muted: #F4F1ED;
+  --muted-foreground: #78716C;
+  --accent: #FDF2F2;
+  --accent-foreground: #84161B;
+  --destructive: #DC2626;
+  --border: #E7E2DC;
+  --input: #E2DCD5;
+  --ring: #9B1B20;
+
+  --chart-1: #9B1B20;
+  --chart-2: #F5A623;
+  --chart-3: #16A34A;
+  --chart-4: #0284C7;
+  --chart-5: #78716C;
+
+  --radius: 0.75rem;
+
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #09090B;
-  --sidebar-primary: #F59E0B;
+  --sidebar-foreground: #1C1917;
+  --sidebar-primary: #9B1B20;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F4F4F5;
-  --sidebar-accent-foreground: #18181B;
-  --sidebar-border: #E4E4E7;
-  --sidebar-ring: #F59E0B;
+  --sidebar-accent: #FDF2F2;
+  --sidebar-accent-foreground: #84161B;
+  --sidebar-border: #ECE7E2;
+  --sidebar-ring: #9B1B20;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #141110;
+  --foreground: #FAFAF9;
+  --card: #1E1A18;
+  --card-foreground: #FAFAF9;
+  --popover: #1E1A18;
+  --popover-foreground: #FAFAF9;
+  --primary: #C8282E;
+  --primary-foreground: #FFFFFF;
+  --brand-burgundy: #C8282E;
+  --brand-gold: #F5A623;
+  --brand-orange: #C8282E;
+  --secondary: #292421;
+  --secondary-foreground: #FAFAF9;
+  --muted: #292421;
+  --muted-foreground: #A8A29E;
+  --accent: #321A1B;
+  --accent-foreground: #FCA5A5;
+  --destructive: #EF4444;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #C8282E;
+  --sidebar: #1B1715;
+  --sidebar-foreground: #FAFAF9;
+  --sidebar-primary: #C8282E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #2D1819;
+  --sidebar-accent-foreground: #FCA5A5;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #C8282E;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring/40;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground selection:bg-primary/15 selection:text-primary;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-smooth;
+  }
+}
+
+/* Refined Subtle Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 27, 32, 0.45);
+}
+
+/* Clean Print Receipt Styles */
+@media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  aside,
+  header,
+  .no-print {
+    display: none !important;
   }
 }

@@ -4,9 +4,17 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogBody,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import UniTable, { UniTableColumn } from "@/components/shared/uniTable";
 import EmptyState from "@/components/shared/EmptyState";
-import { Plus, Ticket, Trash2, Pencil, X } from "lucide-react";
+import { Plus, Ticket, Trash2, Pencil } from "lucide-react";
 import {
   useCoupons,
   useCreateCoupon,
@@ -16,6 +24,7 @@ import {
 import { ApiCoupon, CouponDiscountType } from "../api/couponApi";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/shared/UniSelect";
 import { pickLocalized } from "@/i18n/config";
 
 export default function CouponListPage() {
@@ -25,11 +34,14 @@ export default function CouponListPage() {
   const currency = tCommon("currency");
 
   const [showModal, setShowModal] = React.useState(false);
-  const [editingCoupon, setEditingCoupon] = React.useState<ApiCoupon | null>(null);
+  const [editingCoupon, setEditingCoupon] = React.useState<ApiCoupon | null>(
+    null
+  );
   const [name, setName] = React.useState("");
   const [descriptionEn, setDescriptionEn] = React.useState("");
   const [descriptionAr, setDescriptionAr] = React.useState("");
-  const [discountType, setDiscountType] = React.useState<CouponDiscountType>("percentage");
+  const [discountType, setDiscountType] =
+    React.useState<CouponDiscountType>("percentage");
   const [discount, setDiscount] = React.useState(15);
   const [expire, setExpire] = React.useState("2026-12-31T23:59:59.000Z");
 
@@ -101,14 +113,14 @@ export default function CouponListPage() {
         const desc = pickLocalized(locale, c.descriptionEn, c.descriptionAr);
         return (
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-xl bg-primary/10 text-primary font-extrabold text-xs flex items-center justify-center shrink-0">
               {isFixed ? currency : "%"}
             </div>
             <div>
-              <span className="font-bold text-sm text-zinc-900 tracking-wide block">
+              <span className="font-bold text-sm text-stone-900 tracking-wide block">
                 {c.name}
               </span>
-              {desc && <span className="text-xs text-zinc-400">{desc}</span>}
+              {desc && <span className="text-xs text-stone-400">{desc}</span>}
             </div>
           </div>
         );
@@ -132,7 +144,7 @@ export default function CouponListPage() {
       id: "usage",
       header: t("table.usage"),
       cell: (_, c) => (
-        <span className="text-xs font-semibold text-zinc-600">
+        <span className="text-xs font-semibold text-stone-600">
           {t("table.usesCount", { count: c.usageCount ?? 0 })}
         </span>
       ),
@@ -141,11 +153,19 @@ export default function CouponListPage() {
       id: "expire",
       header: t("table.expiresAt"),
       cell: (_, c) => {
-        const isExpired = c.expire ? new Date(c.expire).getTime() < Date.now() : false;
+        const isExpired = c.expire
+          ? new Date(c.expire).getTime() < Date.now()
+          : false;
         return (
-          <span className={`text-xs ${isExpired ? "text-rose-600 font-semibold" : "text-zinc-500"}`}>
+          <span
+            className={`text-xs ${
+              isExpired ? "text-rose-600 font-semibold" : "text-stone-500"
+            }`}
+          >
             {c.expire
-              ? new Date(c.expire).toLocaleDateString(locale === "ar" ? "ar-EG" : undefined)
+              ? new Date(c.expire).toLocaleDateString(
+                  locale === "ar" ? "ar-EG" : undefined
+                )
               : t("table.noExpiry")}
             {isExpired ? ` ${t("table.expired")}` : ""}
           </span>
@@ -162,7 +182,7 @@ export default function CouponListPage() {
             variant="ghost"
             size="icon"
             onClick={() => handleOpenEdit(c)}
-            className="size-8 text-zinc-500 hover:text-zinc-900 cursor-pointer"
+            className="size-8 text-stone-500 hover:text-primary hover:bg-primary/[0.07] cursor-pointer"
           >
             <Pencil className="size-4" />
           </Button>
@@ -193,7 +213,7 @@ export default function CouponListPage() {
         actions={
           <Button
             onClick={handleOpenAdd}
-            className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-2xs"
+            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-2 cursor-pointer shadow-sm shadow-primary/20"
           >
             <Plus className="size-4 stroke-[2.5]" />
             {t("newCoupon")}
@@ -201,7 +221,7 @@ export default function CouponListPage() {
         }
       />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl w-full">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full">
         {isLoading ? (
           <LoadingSpinner title={t("loading")} />
         ) : (
@@ -217,30 +237,23 @@ export default function CouponListPage() {
                 description={t("table.emptyDescription")}
               />
             }
-            className="rounded-2xl border-zinc-200/80 shadow-2xs"
           />
         )}
 
-        {showModal && (
-          <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
-                <h3 className="font-bold text-base text-zinc-900">
-                  {editingCoupon
-                    ? t("modal.editTitle", { name: editingCoupon.name })
-                    : t("modal.createTitle")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="text-zinc-400 hover:text-zinc-600 p-1 rounded-lg"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+        <Dialog open={showModal} onOpenChange={setShowModal} size="md">
+          <DialogContent onClose={() => setShowModal(false)}>
+            <DialogHeader icon={<Ticket className="size-5" />}>
+              <DialogTitle>
+                {editingCoupon
+                  ? t("modal.editTitle", { name: editingCoupon.name })
+                  : t("modal.createTitle")}
+              </DialogTitle>
+            </DialogHeader>
+
+            <DialogBody>
+              <div className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.code")}
                   </label>
                   <Input
@@ -250,8 +263,8 @@ export default function CouponListPage() {
                     className="h-10 rounded-xl uppercase font-bold"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.descEn")}
                   </label>
                   <Input
@@ -261,8 +274,8 @@ export default function CouponListPage() {
                     className="h-10 rounded-xl"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.descAr")}
                   </label>
                   <Input
@@ -273,24 +286,20 @@ export default function CouponListPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
-                      {t("modal.discountType")}
-                    </label>
-                    <select
-                      value={discountType}
-                      onChange={(e) =>
-                        setDiscountType(e.target.value as CouponDiscountType)
-                      }
-                      className="w-full h-10 px-3 rounded-xl border border-zinc-200 bg-white text-xs font-medium text-zinc-700 outline-none"
-                    >
-                      <option value="percentage">{t("modal.typePercentage")}</option>
-                      <option value="fixed">{t("modal.typeFixed")}</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <AppSelect
+                    label={t("modal.discountType")}
+                    value={discountType}
+                    onValueChange={(val) =>
+                      setDiscountType(val as CouponDiscountType)
+                    }
+                    options={[
+                      { value: "percentage", label: t("modal.typePercentage") },
+                      { value: "fixed", label: t("modal.typeFixed") },
+                    ]}
+                  />
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-stone-700 block">
                       {discountType === "percentage"
                         ? t("modal.discountPercentLabel")
                         : t("modal.discountFixedLabel")}
@@ -306,15 +315,15 @@ export default function CouponListPage() {
                   </div>
                 </div>
                 {isInvalidDiscount && (
-                  <p className="text-xs text-rose-600">
+                  <p className="text-xs text-rose-600 font-medium">
                     {discountType === "percentage"
                       ? t("modal.invalidPercent")
                       : t("modal.invalidFixed")}
                   </p>
                 )}
 
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
                     {t("modal.expirationDate")}
                   </label>
                   <Input
@@ -322,38 +331,41 @@ export default function CouponListPage() {
                     value={expire ? expire.split("T")[0] : ""}
                     onChange={(e) => {
                       if (e.target.value) {
-                        setExpire(new Date(`${e.target.value}T23:59:59.000Z`).toISOString());
+                        setExpire(
+                          new Date(`${e.target.value}T23:59:59.000Z`).toISOString()
+                        );
                       }
                     }}
                     className="h-10 rounded-xl"
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-xl"
-                >
-                  {tCommon("cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={isPending || !name.trim() || isInvalidDiscount}
-                  className="bg-brand-orange hover:bg-brand-orange/90 text-white rounded-xl"
-                >
-                  {isPending
-                    ? tCommon("saving")
-                    : editingCoupon
-                    ? tCommon("saveChanges")
-                    : t("modal.createBtn")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+            </DialogBody>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowModal(false)}
+                className="w-full sm:w-auto"
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSave}
+                disabled={isPending || !name.trim() || isInvalidDiscount}
+                className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white"
+              >
+                {isPending
+                  ? tCommon("saving")
+                  : editingCoupon
+                  ? tCommon("saveChanges")
+                  : t("modal.createBtn")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
